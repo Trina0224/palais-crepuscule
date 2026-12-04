@@ -1,8 +1,9 @@
 # Changelog
+- v0.14.2: cap-derived overhangs on 9–11F, open front/central garden sky, transfer ribs, and consistent slab cut area on 8–11F. See [validation and handoff](V0.14.2-VALIDATION.md).
 - v0.14.1: joined wings 1/3, slab polygon union, additional elevator core between 1/2. 1F plan screenshot verified. Cloudflare version 599e546c-c8ab-4cb7-a56f-7e15fb584ffe.
 - v0.14: separate enlarged planning model, B4–11F, columns/cores, floor selector, single-floor 3D, stack and exploded section. Fog fixed. 5762a79b-5076-4543-bd9d-261430a7892d.
 - v0.13: ten-storey exterior 48m, 15m terrace; rear windows. Dense facade rejected by owner; not all inner elevations aligned. 06267da7-009e-4b57-8c43-68bfd847a05a.
 - v0.12: layered arch details, subtle visual effect. 7540ca70-5d85-4ad6-8b7d-25612c90394f.
 - v0.11: portal translated horizontally to connect rear main mass; top/front/oblique screenshots verified. 4d05db56-5c51-4133-a6ae-e864c72818ee.
 - v0.10: standalone arch; 72da8f02-ad88-497e-ae3a-52e4bf68fe3a.
-Pending v0.14.2 not implemented. Earlier source history remains in Cloudflare, not imported into Git.
+Earlier source history remains in Cloudflare, not imported into Git.
