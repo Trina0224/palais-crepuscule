@@ -1,5 +1,5 @@
 # Changelog
-- v0.14.2: cap-derived overhangs on 9–11F, open front/central garden sky, transfer ribs, and consistent slab cut area on 8–11F. See [validation and handoff](V0.14.2-VALIDATION.md).
+- v0.14.2: cap-derived overhangs on 9–11F, open front/central garden sky, transfer ribs, and consistent slab cut area on 8–11F. Cloudflare version fee34030-b9ef-4ce6-a914-30d40d434987. See [validation and handoff](V0.14.2-VALIDATION.md).
 - v0.14.1: joined wings 1/3, slab polygon union, additional elevator core between 1/2. 1F plan screenshot verified. Cloudflare version 599e546c-c8ab-4cb7-a56f-7e15fb584ffe.
 - v0.14: separate enlarged planning model, B4–11F, columns/cores, floor selector, single-floor 3D, stack and exploded section. Fog fixed. 5762a79b-5076-4543-bd9d-261430a7892d.
 - v0.13: ten-storey exterior 48m, 15m terrace; rear windows. Dense facade rejected by owner; not all inner elevations aligned. 06267da7-009e-4b57-8c43-68bfd847a05a.
