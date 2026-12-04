@@ -1,0 +1,3 @@
+name = "palais-crepuscule"
+main = "worker.js"
+compatibility_date = "2026-12-03"
