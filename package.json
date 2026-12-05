@@ -1,6 +1,6 @@
 {
   "name": "palais-crepuscule",
   "private": true,
-  "scripts": {"test": "node --test tests/upper-slab.test.mjs"},
+  "scripts": {"test": "node --test tests/*.test.mjs"},
   "devDependencies": {"three": "0.170.0"}
 }
