@@ -1,4 +1,5 @@
 # Changelog
+- v0.14.5: guard four lift-facing void edges, verify link-to-lodging circulation on 1–11F, and add plan extents and optional route guide. See [validation](V0.14.5-VALIDATION.md).
 - v0.14.4: clear B4–11F shafts of columns and longitudinal beams; reroute two upper cantilever ribs per floor around the link shaft without changing slabs or the exterior. Cloudflare version c5409c7d-8888-4ce6-9b92-f3a58a5751c5. See [validation](V0.14.4-VALIDATION.md).
 - v0.14.3: consistent slab area on B4–11F, 5–7F shaft notches, and four shaft openings through both the basement slab and colored zones. Cloudflare version 4d3aa685-963e-4bd0-bd62-1eb4c5f13b07. See [validation](V0.14.3-VALIDATION.md).
 - v0.14.2: cap-derived overhangs on 9–11F, open front/central garden sky, transfer ribs, and consistent slab cut area on 8–11F. Cloudflare version fee34030-b9ef-4ce6-a914-30d40d434987. See [validation and handoff](V0.14.2-VALIDATION.md).

@@ -192,3 +192,84 @@ test('adjusted columns align through levels and cantilever ribs retain original 
   }
  }
 });
+
+// A neutral schematic visitor footprint of radius 0.60 m, not a regulatory
+// requirement or a walk-mode implementation. The ground is the real slab.
+const toWorld=(x,z)=>new T.Vector3(30+x*Math.cos(Math.PI/6)-z*.5,0,-42+x*.5+z*Math.cos(Math.PI/6));
+const edges=q=>q.map((p,i)=>[p,q[(i+1)%q.length]]);
+function pointSegmentDistance(p,a,b){
+ const d=b.clone().sub(a), t=T.MathUtils.clamp(p.clone().sub(a).dot(d)/d.lengthSq(),0,1);
+ return p.distanceTo(a.clone().addScaledVector(d,t));
+}
+function segmentDistance(a,b,c,d){
+ const sign=(x,y)=>x*y<0;
+ if(sign(cross2(a,b,c),cross2(a,b,d))&&sign(cross2(c,d,a),cross2(c,d,b)))return 0;
+ return Math.min(pointSegmentDistance(a,c,d),pointSegmentDistance(b,c,d),pointSegmentDistance(c,a,b),pointSegmentDistance(d,a,b));
+}
+const pXZ=v=>new T.Vector3(v.x,0,v.z);
+const sweepDistance=(lines,polygons)=>Math.min(Infinity,...lines.flatMap(([a,b])=>polygons.flatMap(q=>edges(q).map(([c,d])=>segmentDistance(a,b,c,d)))));
+test('all 11 link-to-lodging routes cross the real joint on solid slab; four turn before voids',()=>{
+ for(const f of F.floors.slice(4)){
+  const floor=f.id,turnEnd=({'2F':-53,'3F':-53,'5F':-63,'7F':-70})[floor]??-73;
+  const i=F.floors.indexOf(f),radius=.60;
+  const route=f.circulation.linkToWingC.map(([x,z])=>new T.Vector3(x,0,z));
+  assert(route[2].distanceTo(toWorld(turnEnd,turnEnd===-73?-8:-7))<1e-6);
+  const spans=route.slice(1).map((p,j)=>[route[j],p]);
+  const slabs=contents(f,'slab');
+  const supportEdges=f.slab.surfaces.flatMap(s=>[s.outer,...s.holes]).map(q=>q.map(([x,z])=>new T.Vector3(x,0,z)));
+  // Continuous lower bound from each route segment to every edge of the
+  // independently area-checked mesh contour, plus direct rays into the mesh.
+  const floorClear=sweepDistance(spans,supportEdges);
+  assert(floorClear>=radius,`${floor}: floor boundary ${floorClear}`);
+  const active=[...f.group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').map(worldBox),...(F.floors[i+1]?members(F.floors[i+1],'transfer'):[])].filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30);
+  for(const origin of route){
+   assert(!active.some(o=>inside([origin.x,origin.z],points(o.poly))),`${floor}: route inside obstruction`);
+  }
+  const bodyClear=sweepDistance(spans,active.map(o=>o.poly.map(pXZ)));
+  assert(bodyClear>=radius,`${floor}: obstacle edge ${bodyClear}`);
+  for(const [a,b] of spans){
+   const n=Math.ceil(a.distanceTo(b)/.10);
+   for(let i=0;i<=n;i++){
+    const v=a.clone().lerp(b,i/n);
+    assert(hit(slabs,[v.x,v.z],f.y));
+    for(let j=0;j<12;j++){
+     const phi=j*Math.PI/6;
+     assert(hit(slabs,[v.x+radius*Math.cos(phi),v.z+radius*Math.sin(phi)],f.y));
+    }
+   }
+  }
+  if(turnEnd!==-73)for(const [z,expected] of [[-8.99,true],[-9.01,false]]){
+   const v=toWorld(-82.25,z);
+   assert.equal(hit(slabs,[v.x,v.z],f.y),expected,`${floor}: straight control at z=${z}`);
+  }
+  close(f.circulation.length,spans.reduce((s,[a,b])=>s+a.distanceTo(b),0),1e-6);
+  assert.equal(f.circulation.checkedWidth,1.2);
+  assert.equal(f.routeGuide.visible,false);
+  console.log(floor,'route length',f.circulation.length.toFixed(2),'slab-edge/obstacle min',floorClear.toFixed(3),bodyClear.toFixed(3));
+ }
+});
+
+test('plan extents agree with real slabs and landing guards are supported and scoped',()=>{
+ for(const [i,f] of F.floors.entries()){
+  const bounds=new T.Box3();for(const m of contents(f,'slab'))bounds.expandByObject(m,true);
+  close(f.dimensions.xSpan,bounds.max.x-bounds.min.x,.0001);
+  close(f.dimensions.zSpan,bounds.max.z-bounds.min.z,.0001);
+  close(f.dimensions.storeyHeight,f.top-f.y,.0001);
+  if(i<4){assert.equal(f.circulation,undefined);assert.equal(f.routeGuide,undefined);}
+  const guards=members(f,'landingGuard');
+  const expected={'2F':28,'3F':28,'5F':23,'7F':20}[f.id]??0;
+  assert.equal(guards.length,expected);
+  if(i>=4){
+   // Use the doorway wall's outer face, not a ray projected into the shaft.
+   for(const dx of [-.60,0,.60]){
+    const l=toWorld(-82.25+dx,-4.31),m=toWorld(-82.25+dx,-4.65);
+    const sx=contents(f,'slab');
+    assert(hit(sx,[l.x,l.z],f.y)&&hit(sx,[m.x,m.z],f.y),f.id+' doorway approach');
+    for(const o of members(f,'coreWall'))assert(sweepDistance([[l,m]],[o.poly.map(pXZ)])>.01);
+   }
+  }
+  for(const o of guards){
+   for(const p of o.poly)assert(hit(contents(f,'slab'),[p.x,p.z],f.y),f.id+' unsupported guard');
+  }
+ }
+});
