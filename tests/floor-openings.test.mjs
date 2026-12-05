@@ -255,7 +255,7 @@ test('plan extents agree with real slabs and landing guards are supported and sc
   close(f.dimensions.xSpan,bounds.max.x-bounds.min.x,.0001);
   close(f.dimensions.zSpan,bounds.max.z-bounds.min.z,.0001);
   close(f.dimensions.storeyHeight,f.top-f.y,.0001);
-  if(i<4){assert.equal(f.circulation,undefined);assert.equal(f.routeGuide,undefined);}
+  if(i<4){assert.equal(f.circulation,undefined);assert(f.routeGuide&&!f.routeGuide.visible);}
   const guards=members(f,'landingGuard');
   const expected={'2F':28,'3F':28,'5F':23,'7F':20}[f.id]??0;
   assert.equal(guards.length,expected);
@@ -365,5 +365,77 @@ test('both grand lobby approaches stay on solid floor, with 2F/3F endpoints outs
   const gold=f.routeGuide.children.filter(o=>o.material.color.getHex()===0xac5218);
   assert.equal(gold.length,routes.reduce((n,r)=>n+2*r.points.length-1,0));
   assert.equal(f.routeGuide.visible,false);
+ }
+});
+
+test('B4–B1 guides join all four real thresholds to a shared schematic plan and enter three distinct zones',()=>{
+ const radius=.6, vec=([x,z])=>new T.Vector3(x,0,z);
+ const span=path=>path.slice(1).map((b,i)=>[path[i],b]);
+ const shafts={A:F.coreA,B:F.coreB,C:F.coreC,D:F.liftLink};
+ const names=[['配電 / UPS','冷凍機房','水務 / 泵房'],['停車區 A','停車區 B','停車區 C'],['停車區 A','停車區 B','停車區 C'],['VIP 停車','中央廚房','物流 / 洗衣']];
+ for(const [i,f] of F.floors.entries()){
+  const plan=f.basementCirculation;
+  if(i>=4){assert.equal(plan,undefined);continue;}
+  const slab=contents(f,'slab'),surfaces=f.slab.surfaces.flatMap(s=>[s.outer,...s.holes]).map(q=>q.map(vec));
+  const solids=f.group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').map(worldBox)
+   .filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30).map(o=>o.poly.map(pXZ));
+  // Bounds make the 497-column check affordable without altering the distance.
+  const blockerBounds=solids.map(q=>[points(q),Math.min(...q.map(p=>p.x)),Math.max(...q.map(p=>p.x)),Math.min(...q.map(p=>p.z)),Math.max(...q.map(p=>p.z))]);
+  assert.equal(plan.checkedWidth,radius*2);
+  assert.deepEqual(plan.coreBranches.map(b=>b.id),['A','B','C','D']);
+  assert.deepEqual(plan.coreBranches.map(b=>b.joins),['spine','A','spine','spine']);
+  assert.deepEqual(f.zones.map(z=>z.name),names[i]);
+  assert.deepEqual(f.zones.map(z=>z.type),i===0?['service','service','service']:i===3?['parking','service','service']:['parking','parking','parking']);
+  const tracks=[plan.spine,...plan.coreBranches,...plan.zoneApproaches];
+  assert.deepEqual(plan.zoneApproaches.map(p=>p.zoneId),f.zones.map(z=>z.id));
+  for(const track of tracks){
+   const path=track.points.map(vec),lines=span(path);
+   const tag=f.id+' '+(track.id??track.zoneId??'spine');
+   const onPath=(p,t)=>span(t.points.map(vec)).some(([a,b])=>pointSegmentDistance(p,a,b)<1e-9);
+   if(track.id){
+    const q=shafts[track.id],u=q[1].clone().sub(q[0]).normalize(),n=new T.Vector3(u.z,0,-u.x);
+    const mid=q[0].clone().lerp(q[1],.5);
+    assert(path[0].distanceTo(mid.clone().addScaledVector(n,.65))<1e-8,tag+' wrong start');
+    for(const dx of [-radius,0,radius]){
+     const a=mid.clone().addScaledVector(n,.31).addScaledVector(u,dx),b=path[0].clone().addScaledVector(u,dx);
+     assert(hit(slab,[a.x,a.z],f.y)&&hit(slab,[b.x,b.z],f.y),tag+' unsupported face');
+     assert(sweepDistance([[a,b]],solids)>.009,tag+' obstructed face');
+    }
+    assert(onPath(path.at(-1),track.joins==='spine'?plan.spine:plan.coreBranches[0]),tag+' disconnected');
+    if(track.id==='B'){
+     const invalid=mid.clone().addScaledVector(n,5);
+     assert(sweepDistance([[path[0],invalid]],solids)<radius,tag+' negative control: straight line near adjacent shaft');
+    }
+   }
+   if(track.zoneId){
+    assert(onPath(path[0],plan.spine),tag+' disconnected');
+    const end=track.points.at(-1);
+    const matched=f.zones.filter(z=>z.surfaces.some(s=>inside(end,s.outer)&&!s.holes.some(h=>inside(end,h))));
+    assert.deepEqual(matched.map(z=>z.id),[track.zoneId],tag+' wrong destination');
+    assert(hit(contents(f,'zone').filter(o=>o.userData.id===track.zoneId),end,f.y+.085),tag+' missing colored surface');
+    assert(Math.min(...matched[0].surfaces.flatMap(s=>[s.outer,...s.holes]).flatMap(q=>edges(q.map(vec)).map(([a,b])=>pointSegmentDistance(path.at(-1),a,b))))>=radius);
+   }
+   const edge=sweepDistance(lines,surfaces),obstacle=sweepDistance(lines,solids);
+   assert(edge>=radius&&obstacle>=radius,`${tag}: edge ${edge}, obstacles ${obstacle}`);
+   close(track.length,lines.reduce((s,[a,b])=>s+a.distanceTo(b),0),1e-6);
+   for(const [a,b] of lines){
+    const k=Math.ceil(a.distanceTo(b)/.15);assert(k>0,tag+' empty segment');
+    for(let j=0;j<=k;j++){
+     const p=a.clone().lerp(b,j/k);
+     assert(!blockerBounds.some(([q,x0,x1,z0,z1])=>p.x>=x0&&p.x<=x1&&p.z>=z0&&p.z<=z1&&inside([p.x,p.z],q)),tag+' in obstruction');
+     assert(hit(slab,[p.x,p.z],f.y),tag+' unsupported center');
+     for(let l=0;l<12;l++){
+      const t=l*Math.PI/6;
+      assert(hit(slab,[p.x+radius*Math.cos(t),p.z+radius*Math.sin(t)],f.y),tag+' unsupported rim');
+     }
+    }
+   }
+   console.log(tag,track.length.toFixed(2),'floor/obstacle minima',edge.toFixed(3),obstacle.toFixed(3));
+  }
+  assert.equal(f.routeGuide.visible,false);
+  assert(f.routeGuide.children.every(o=>o.material.transparent&&o.renderOrder===20),f.id+' guide must draw over translucent zones');
+  for(const [hex,tracks] of [[0x00645d,[plan.spine]],[0x8850b8,plan.coreBranches],[0xac5218,plan.zoneApproaches]]){
+   assert.equal(f.routeGuide.children.filter(o=>o.material.color.getHex()===hex).length,tracks.reduce((n,r)=>n+2*r.points.length-1,0));
+  }
  }
 });
