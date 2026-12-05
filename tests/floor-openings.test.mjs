@@ -273,3 +273,51 @@ test('plan extents agree with real slabs and landing guards are supported and sc
   }
  }
 });
+
+test('remaining three passenger cores connect to the existing spine on all 11 upper floors',()=>{
+ const radius=.60;
+ const shaftByName={A:F.coreA,B:F.coreB,C:F.coreC};
+ for(const [i,f] of F.floors.entries()){
+  if(i<4)continue;
+  const all=f.circulation.coreBranches;
+  assert.deepEqual(all.map(x=>x.id),['A','B','C']);
+  const slabs=contents(f,'slab');
+  const actualEdges=f.slab.surfaces.flatMap(s=>[s.outer,...s.holes]).map(q=>q.map(([x,z])=>new T.Vector3(x,0,z)));
+  const active=[...f.group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').map(worldBox),...(F.floors[i+1]?members(F.floors[i+1],'transfer'):[])].filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30);
+  const obstacles=active.map(o=>o.poly.map(pXZ));
+  for(const b of all){
+   const name=f.id+' core '+b.id;
+   const route=b.points.map(([x,z])=>new T.Vector3(x,0,z));
+   const [a,c]=shaftByName[b.id],dir=c.clone().sub(a).normalize(),n=new T.Vector3(dir.z,0,-dir.x);
+   const mid=a.clone().lerp(c,.5),first=mid.clone().addScaledVector(n,.65);
+   assert(route[0].distanceTo(first)<1e-8,name+' wrong landing');
+   const spine=f.circulation.linkToWingC.map(([x,z])=>new T.Vector3(x,0,z));
+   assert(spine.slice(1).some((p,i)=>pointSegmentDistance(route.at(-1),spine[i],p)<1e-8),name+' unjoined');
+   // The approach from the wall face is solid and open across the door.
+   for(const d of [-radius,0,radius]){
+    const face=mid.clone().addScaledVector(n,.31).addScaledVector(dir,d);
+    const land=first.clone().addScaledVector(dir,d);
+    assert(hit(slabs,[face.x,face.z],f.y)&&hit(slabs,[land.x,land.z],f.y),name+' opening has no landing');
+    assert(sweepDistance([[face,land]],obstacles)>.009,name+' blocked exit');
+   }
+   const spans=route.slice(1).map((p,j)=>[route[j],p]);
+   const floorClear=sweepDistance(spans,actualEdges),bodyClear=sweepDistance(spans,obstacles);
+   console.log(name,b.length.toFixed(2),'clearances',floorClear.toFixed(3),bodyClear.toFixed(3));
+   assert(floorClear>=radius,name+' slab clearance '+floorClear);
+   assert(bodyClear>=radius,name+' obstacle clearance '+bodyClear);
+   close(b.length,spans.reduce((s,[a,b])=>s+a.distanceTo(b),0),1e-6);
+   for(const [a,c] of spans){
+    const count=Math.ceil(a.distanceTo(c)/.15);
+    for(let j=0;j<=count;j++){
+     const p=a.clone().lerp(c,j/count);
+     assert(!active.some(o=>inside([p.x,p.z],points(o.poly))),name+' route inside modeled obstacle');
+     assert(hit(slabs,[p.x,p.z],f.y),name+' no center support');
+     for(let k=0;k<12;k++){
+      const phi=k*Math.PI/6;
+      assert(hit(slabs,[p.x+radius*Math.cos(phi),p.z+radius*Math.sin(phi)],f.y),name+' no footprint support');
+     }
+    }
+   }
+  }
+ }
+});
