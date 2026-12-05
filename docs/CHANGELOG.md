@@ -1,4 +1,5 @@
 # Changelog
+- v0.14.4: clear B4–11F shafts of columns and longitudinal beams; reroute two upper cantilever ribs per floor around the link shaft without changing slabs or the exterior. See [validation](V0.14.4-VALIDATION.md).
 - v0.14.3: consistent slab area on B4–11F, 5–7F shaft notches, and four shaft openings through both the basement slab and colored zones. Cloudflare version 4d3aa685-963e-4bd0-bd62-1eb4c5f13b07. See [validation](V0.14.3-VALIDATION.md).
 - v0.14.2: cap-derived overhangs on 9–11F, open front/central garden sky, transfer ribs, and consistent slab cut area on 8–11F. Cloudflare version fee34030-b9ef-4ce6-a914-30d40d434987. See [validation and handoff](V0.14.2-VALIDATION.md).
 - v0.14.1: joined wings 1/3, slab polygon union, additional elevator core between 1/2. 1F plan screenshot verified. Cloudflare version 599e546c-c8ab-4cb7-a56f-7e15fb584ffe.

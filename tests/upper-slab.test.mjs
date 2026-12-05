@@ -98,13 +98,15 @@ test('deck uses the existing cap, extends over the podium, but stays behind open
  assert((stairMinZ-2)*3>rearDeckLimit,'sampled curved stair plus half-width must remain clear');
  console.log('approximate new podium rim covered:',covered*.25,'m² at 0.5 m sample spacing');
 });
-test('transfer ribs start on an existing column row and stay below each deck',()=>{
+test('transfer ribs use the original row or flank link core and stay below each deck',()=>{
  const inverse=evaluated.wingA.clone().invert();
  for(const f of evaluated.floors.slice(1)){
   assert(f.slab.transferBeams.length>=2);
   for(const [[ax,az],[bx,bz]] of f.slab.transferBeams){
    const a=new T.Vector3(ax,0,az).applyMatrix4(inverse),b=new T.Vector3(bx,0,bz).applyMatrix4(inverse);
-   close(a.z,-5);close((a.x+108)%10,0);close(a.x,b.x);assert(b.z>3);
+   if(Math.abs(a.z+5.3)<.002)assert([-89.18,-75.32].some(x=>Math.abs(x-a.x)<.002));
+   else {close(a.z,-5);close((a.x+108)%10,0);}
+   close(a.x,b.x);assert(b.z>3);
    assert(contains([bx,bz],f.slab.outer)&&!f.slab.holes.some(h=>contains([bx,bz],h)));
   }
   f.group.updateMatrixWorld(true);

@@ -101,3 +101,94 @@ test('boolean difference unions overlapping cuts and keeps disconnected pieces',
  const area=q=>q.reduce((s,p,i)=>s+p.x*q[(i+1)%q.length].z-p.z*q[(i+1)%q.length].x,0)/2;
  close(w.reduce((s,p)=>s+area(p.outer)+p.holes.reduce((a,h)=>a+area(h),0),0),192);
 });
+
+// Independently intersect world-space Three.js rectangles with convex polygons.
+// The tolerance accommodates BoxGeometry float coordinates, not a gap in the model.
+function worldBox(mesh){
+ mesh.geometry.computeBoundingBox();
+ const {min,max}=mesh.geometry.boundingBox;
+ const p=(x,y,z)=>new T.Vector3(x,y,z).applyMatrix4(mesh.matrixWorld);
+ return {
+  poly:[[min.x,min.z],[max.x,min.z],[max.x,max.z],[min.x,max.z]].map(([x,z])=>p(x,min.y,z)),
+  bottom:p(min.x,min.y,min.z).y,
+  top:p(max.x,max.y,max.z).y
+ };
+}
+const cross2=(a,b,c)=>(b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x);
+function convexOverlap(a,b){
+ let p=a;const sign=Math.sign(cross2(b[0],b[1],b[2]));
+ for(let i=0;i<b.length;i++){
+  const c=b[i],d=b[(i+1)%b.length];
+  p=p.flatMap((v,j)=>{
+   const w=p[(j+1)%p.length],s=sign*cross2(c,d,v),t=sign*cross2(c,d,w);
+   return [...(s>=0?[v]:[]),...((s>=0)!==(t>=0)?[v.clone().lerp(w,s/(s-t))]:[])];
+  });
+ }
+ return Math.abs(p.reduce((s,v,i)=>{const w=p[(i+1)%p.length];return s+v.x*w.z-v.z*w.x;},0))/2;
+}
+const members=(f,role)=>f.group.children.filter(o=>o.userData.structure===role).map(o=>({...worldBox(o),row:o.userData.row}));
+const areaTolerance=.0001;
+test('B4–11F structural meshes clear each opening with full XZ footprints and Y overlap',()=>{
+ for(const [i,f] of F.floors.entries()){
+  const columns=members(f,'column'),beams=members(f,'beam');
+  assert.equal(columns.length,i<4?497:i<=6?67:48,f.id);
+  assert.equal(beams.length,i<4?0:6,f.id);
+  assert.equal(columns.length,f.columns.length);
+  for(const o of [...columns,...beams]){
+   assert(Math.min(o.top,f.top)-Math.max(o.bottom,f.y)>.6);
+   for(const opening of f.openings)assert(convexOverlap(o.poly,opening)<areaTolerance,`${f.id} member overlaps opening`);
+   if(o.row&&F.floors[i+1]){
+    for(const opening of F.floors[i+1].openings)assert(convexOverlap(o.poly,opening)<areaTolerance,`${f.id} header enters upper opening`);
+   }
+  }
+  for(const c of columns){
+   const center=c.poly.reduce((p,q)=>p.add(q),new T.Vector3()).multiplyScalar(.25);
+   for(const p of c.poly.map(v=>v.clone().lerp(center,.002))){
+    assert(hit(contents(f,'slab'),[p.x,p.z],f.y),`${f.id} column lacks slab support at ${p.x},${p.z}`);
+   }
+  }
+ }
+});
+test('split beam ends meet shaft walls without crossing doors; every segment retains column bearing',()=>{
+ for(const f of F.floors.slice(4)){
+  const beams=members(f,'beam'),walls=members(f,'coreWall'),columns=members(f,'column');
+  const groups=Object.groupBy(beams,b=>b.row);
+  for(const [row,segments] of Object.entries(groups)){
+   assert.equal(segments.length,row==='C34'||row==='A-5'?1:2);
+   for(const b of segments){
+    assert(columns.some(c=>convexOverlap(b.poly,c.poly)>.2),`${f.id} ${row} floating beam`);
+    const supports=walls.filter(w=>convexOverlap(b.poly,w.poly)>.15);
+    if(row!=='C34')assert.equal(supports.length,1,`${f.id} ${row} lacks shaft wall bearing`);
+    else {close(b.poly[0].distanceTo(b.poly[1]),94,.0001);assert.equal(supports.length,0);}
+   }
+  }
+  for(const opening of shaftPolys){
+   const [a,b]=opening;
+   const u=b.clone().sub(a).normalize(),n=new T.Vector3(-u.z,0,u.x);
+   const p=a.clone().lerp(b,.36),q=a.clone().lerp(b,.64);
+   const door=[p.clone().addScaledVector(n,-.25),q.clone().addScaledVector(n,-.25),q.clone().addScaledVector(n,.25),p.clone().addScaledVector(n,.25)];
+   for(const o of [...beams,...columns,...walls])assert(convexOverlap(o.poly,door)<areaTolerance,`${f.id} blocked doorway`);
+  }
+ }
+});
+test('adjusted columns align through levels and cantilever ribs retain original bearing',()=>{
+ const match=(f,x,z)=>f.columns.some(p=>Math.hypot(p[0]-x,p[1]-z)<1e-6);
+ for(const f of F.floors.slice(0,4))assert(match(f,-35,-85.25));
+ const transform=(x,z)=>[30+Math.cos(Math.PI/6)*x-.5*z,-42+.5*x+Math.cos(Math.PI/6)*z];
+ for(const f of F.floors.slice(4)){
+  for(const [x,z] of [[-88,-5.5],[-78,-5.5],[-18.5,-5]])assert(match(f,...transform(x,z)),f.id);
+  assert(!match(f,62,-7));
+ }
+ for(const [i,f] of F.floors.entries())if(i>=12){
+  const ribs=members(f,'transfer');
+  assert.equal(ribs.length,7);
+  for(const r of ribs){
+   assert(shaftPolys.every(q=>convexOverlap(r.poly,q)<areaTolerance));
+   const below=F.floors[i-1],contacts=o=>Math.min(o.top,r.top)>Math.max(o.bottom,r.bottom)+.1;
+   const column=members(below,'column').some(c=>contacts(c)&&convexOverlap(c.poly,r.poly)>.2);
+   const header=members(below,'beam').some(c=>c.row==='A-5'&&contacts(c)&&convexOverlap(c.poly,r.poly)>.2);
+   const wall=members(below,'coreWall').some(c=>contacts(c)&&convexOverlap(c.poly,r.poly)>.15);
+   assert(column||header&&wall,`${f.id} transfer rib has no verified bearing`);
+  }
+ }
+});
