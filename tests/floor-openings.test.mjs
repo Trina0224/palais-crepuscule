@@ -321,3 +321,49 @@ test('remaining three passenger cores connect to the existing spine on all 11 up
   }
  }
 });
+
+test('both grand lobby approaches stay on solid floor, with 2F/3F endpoints outside both open voids',()=>{
+ const radius=.60, vec=([x,z])=>new T.Vector3(x,0,z), contains=(p,s)=>inside(p,s.outer)&&!s.holes.some(h=>inside(p,h));
+ for(const f of F.floors){
+  const routes=f.circulation?.lobbyApproaches??[];
+  if(!['1F','2F','3F'].includes(f.id)){assert.equal(routes.length,0);continue;}
+  const root=f.id==='1F',rays=contents(f,'slab');
+  const span=r=>r.slice(1).map((b,i)=>[r[i],b]);
+  const spine=span(f.circulation.linkToWingC.map(vec));
+  const solid=f.slab.surfaces.flatMap(s=>[s.outer,...s.holes]).map(q=>q.map(vec));
+  const blockers=f.group.children.filter(m=>m.isMesh&&m.geometry.type==='BoxGeometry').map(worldBox)
+   .filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30).map(o=>o.poly.map(pXZ));
+  assert.deepEqual(routes.map(r=>r.zoneId),[f.id+'-A',f.id+'-B']);
+  assert.deepEqual(routes.map(r=>r.destination),root?['palace-lobby','retail-lobby']:['palace-perimeter','retail-mezzanine']);
+  for(const route of routes){
+   const p=route.points.map(vec), lines=span(p), end=route.points.at(-1), name=route.zoneId;
+   assert(spine.some(([a,b])=>pointSegmentDistance(p[0],a,b)<1e-8),name+' not attached to spine');
+   const zone=f.zones.find(z=>z.id===name);
+   const opposite=f.zones.find(z=>z.id===routes.find(r=>r!==route).zoneId);
+   assert(zone?.surfaces.some(s=>contains(end,s))&&!opposite.surfaces.some(s=>contains(end,s)),name+' misclassified destination');
+   const edge=sweepDistance(lines,solid),body=sweepDistance(lines,blockers);
+   assert(edge>=radius&&body>=radius,`${name}: slab-edge ${edge}, obstruction ${body}`);
+   close(route.length,lines.reduce((s,[a,b])=>s+a.distanceTo(b),0),1e-6);
+   for(const [a,b] of lines){
+    const n=Math.ceil(a.distanceTo(b)/.15);assert(n>0);
+    for(let i=0;i<=n;i++){
+     const v=a.clone().lerp(b,i/n),q=[v.x,v.z];
+     assert(!blockers.some(o=>inside(q,points(o))),name+' center inside solid obstacle');
+     assert(hit(rays,q,f.y),name+' missing slab center');
+     for(let k=0;k<12;k++){
+      const t=k*Math.PI/6;
+      assert(hit(rays,[v.x+radius*Math.cos(t),v.z+radius*Math.sin(t)],f.y),name+' missing slab across width');
+     }
+    }
+   }
+   console.log(name,route.length.toFixed(2),'floor/obstacle minima',edge.toFixed(3),body.toFixed(3));
+  }
+  if(!root) for(const voidPoly of [F.lobbyVoid,F.atrium]){
+   const c=voidPoly.reduce((a,b)=>a.add(b),new T.Vector3()).divideScalar(voidPoly.length);
+   assert(!hit(rays,[c.x,c.z],f.y),f.id+' lobby void filled');
+  }
+  const gold=f.routeGuide.children.filter(o=>o.material.color.getHex()===0xac5218);
+  assert.equal(gold.length,routes.reduce((n,r)=>n+2*r.points.length-1,0));
+  assert.equal(f.routeGuide.visible,false);
+ }
+});
