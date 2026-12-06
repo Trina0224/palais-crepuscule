@@ -12,3 +12,5 @@ The exterior view and the provisional structural plan are separate Three.js grou
 | Corridor and cantilever | Shrinking plan X/Z by 3 would also shrink the 1.20 m guide envelope to 0.40 m. It maps the added 445.84 m² to 49.54 coordinate units²; the schematic area must not be relabeled as an exterior-area calculation. |
 
 Use the measured 3:1 relationship first for a read-only overlay of anchors and actual slab polygons. Do not merely scale the visitor, guide or door clearance with the drawing. Match real walkable surfaces and doorway geometry separately, explicitly compare podium and cantilever footprints by floor, and land a small regression-testable transform before attempting shared modules or geometry replacement. Preserve the approved exterior outline, 4F open sky, legacy stair/fountain and all controls; no choice of canonical physical scale is implied by this audit.
+
+The first read-only overlay and the measured basin conflict are implemented in [v0.14.11](V0.14.11-VALIDATION.md). The next checkpoint should test a locally fitted, non-shrunk 4F route against real terrace, steps, rim and facade before joining the two models.
