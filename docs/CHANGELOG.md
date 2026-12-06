@@ -1,4 +1,5 @@
 # Changelog
+- v0.14.9: connect 11 plan-guidance branches to existing 4–8F program zones, detouring around the dance and museum voids. No slab or exterior changes. See [validation](V0.14.9-VALIDATION.md).
 - v0.14.8: add B4–B1 pedestrian plan guidance from four lift landings to three existing zones per floor; no new structural geometry, vehicle ramp, or walk mode. Cloudflare version 68490f7b-536e-420b-bf52-e535baec1a9b. See [validation](V0.14.8-VALIDATION.md).
 - v0.14.7: plan two distinct lobby approaches on 1F and circulation along both lobby voids on 2–3F. Slab and exterior unchanged. Cloudflare version 05b1e197-7f77-40d0-af2c-a134280124b0. See [validation](V0.14.7-VALIDATION.md).
 - v0.14.6: connect the three remaining elevator landings to the circulation spine on 1–11F, including an 11F detour around Sky Bar, without changing footprint or structure. Cloudflare version a6fd5928-ec7f-4144-82af-2ef296a55b9a. See [validation](V0.14.6-VALIDATION.md).

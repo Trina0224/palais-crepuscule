@@ -439,3 +439,52 @@ test('B4–B1 guides join all four real thresholds to a shared schematic plan an
   }
  }
 });
+
+test('4–8F program approaches reach solid named zones with 1.2 m continuous clearance',()=>{
+ const radius=.6, vec=([x,z])=>new T.Vector3(x,0,z), spans=p=>p.slice(1).map((v,i)=>[p[i],v]);
+ const inSurface=(p,s)=>inside(p,s.outer)&&!s.holes.some(h=>inside(p,h));
+ const names={
+  '4F':['國標舞廳','景觀餐廳','第一空中花園'],'5F':['俱樂部','景觀客房'],
+  '6F':['圖書館 / 博物館','景觀客房'],'7F':['藝術博物館','景觀客房'],'8F':['藝術沙龍','景觀客房']
+ };
+ for(const [i,f] of F.floors.entries()){
+  const routes=f.circulation?.programApproaches??[];
+  if(!Object.hasOwn(names,f.id)){assert.equal(routes.length,0);continue;}
+  const hits=contents(f,'slab'),localBoxes=f.group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').map(worldBox);
+  const above=F.floors[i+1]?members(F.floors[i+1],'transfer'):[];
+  const obstacles=[...localBoxes,...above].filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30).map(o=>o.poly.map(pXZ));
+  const edges=f.slab.surfaces.flatMap(s=>[s.outer,...s.holes]).map(r=>r.map(vec));
+  const spine=spans(f.circulation.linkToWingC.map(vec));
+  assert.deepEqual(routes.map(r=>f.zones.find(z=>z.id===r.zoneId)?.name),names[f.id]);
+  for(const route of routes){
+   const id=route.zoneId,zone=f.zones.find(z=>z.id===id);
+   const pathway=route.points.map(vec),lines=spans(pathway);
+   const end=route.points.at(-1);
+   assert(spine.some(([a,b])=>pointSegmentDistance(pathway[0],a,b)<1e-8),id+' disconnected');
+   assert(zone.surfaces.some(s=>inSurface(end,s)),id+' endpoint not in the destination');
+   const edge=sweepDistance(lines,edges),obstruction=sweepDistance(lines,obstacles);
+   assert(edge>=radius&&obstruction>=radius,`${id}: ${edge} floor, ${obstruction} obstacle`);
+   close(route.length,lines.reduce((n,[a,b])=>n+a.distanceTo(b),0),1e-8);
+   for(const [a,b] of lines){
+    const n=Math.ceil(a.distanceTo(b)/.15);assert(n>0);
+    for(let j=0;j<=n;j++){
+     const p=a.clone().lerp(b,j/n);
+     assert(!obstacles.some(o=>inside([p.x,p.z],points(o))),id+' inside body-height obstruction');
+     assert(hit(hits,[p.x,p.z],f.y),id+' center not supported');
+     for(let k=0;k<12;k++){
+      const t=k*Math.PI/6;
+      assert(hit(hits,[p.x+radius*Math.cos(t),p.z+radius*Math.sin(t)],f.y),id+' edge not supported');
+     }
+    }
+   }
+   if((f.id==='5F'||f.id==='7F')&&id.endsWith('-A')){
+    const label=vec(zone.label),straight=[pathway[0],label];
+    assert.equal(sweepDistance([straight],edges),0,id+' straight control must cross void');
+    assert(Array.from({length:19},(_,j)=>straight[0].clone().lerp(label,(j+1)/20)).some(v=>!hit(hits,[v.x,v.z],f.y)));
+   }
+   console.log(id,route.length.toFixed(2),'program minima',edge.toFixed(3),obstruction.toFixed(3));
+  }
+  assert.equal(f.routeGuide.children.filter(o=>o.material.color.getHex()===0xac5218).length,routes.reduce((n,r)=>n+2*r.points.length-1,0));
+  assert.equal(f.routeGuide.visible,false);
+ }
+});
