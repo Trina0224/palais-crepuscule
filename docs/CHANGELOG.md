@@ -1,4 +1,5 @@
 # Changelog
+- v0.14.13: relocate one café table-and-chair set on the 4F terrace to eliminate its stair interference; record remaining rail and balcony collisions from the actual scene. Preserve treads, architectural geometry and controls. See [validation](V0.14.13-VALIDATION.md).
 - v0.14.12: add a 4F exterior terrace bypass to the alignment overlay, verified against actual deck and obstruction geometry; preserve the separate schematic route, exterior and stairs. Cloudflare version 38dabbcf-d119-4f71-a14c-bb679c1af2a9. See [validation](V0.14.12-VALIDATION.md).
 - v0.14.11: add an opt-in plan/exterior alignment overlay for B4–11F, preserving existing geometry. Show the verified 4F fountain clearance conflict and mark 11F unbuilt allowances. Cloudflare version 965a5f5c-5434-4fc9-b381-2ae6cd8cbb13. See [validation](V0.14.11-VALIDATION.md).
 - v0.14.10: guide 9–11F program zones, with separate 11F pool-perimeter and Sky Bar exterior approaches from the existing C-core route. Preserve slabs, shafts, structure and exterior. Cloudflare version 516c55f3-39d2-4025-ab11-56f0137a4b29. See [validation](V0.14.10-VALIDATION.md).
