@@ -11,7 +11,15 @@ const code=html.slice(html.indexOf('const mat='),html.indexOf('function view(p,t
 .replace('s*.25,.23,t*.25,g)}}','s*.25,.23,t*.25,g)} for(const m of scene.children)if(!prev.has(m))m.traverse(n=>n.userData.cafe=i);}')
 .replace('let a=i*.22,x=14.7*Math.cos(a),z=2+14.7*Math.sin(a);','const prev=new Set(scene.children);let a=i*.22,x=14.7*Math.cos(a),z=2+14.7*Math.sin(a);')
 .replace('flowers(x,Y+.7,z)}','flowers(x,Y+.7,z);for(const m of scene.children)if(!prev.has(m))m.traverse(n=>n.userData.planter=i); }');
-const {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim}=new Function('T','document','scene',code+'\nreturn {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim};')(T,{createElement:()=>({getContext:()=>fakeCtx})},scene);
+const fixture=(target,source)=>new Function('T','document','scene',source+'\nreturn {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim,pts,left,right,throat,DX,DZ,remapY};')(T,{createElement:()=>({getContext:()=>fakeCtx})},target);
+const data=fixture(scene,code);
+const {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim}=data;
+const baselineScene=new T.Scene();
+const original=code.replace('rail(pts.slice(0,throat.eastRim+1),podiumDetail);rail(pts.slice(throat.westRim),podiumDetail);','rail(pts,podiumDetail);')
+.replace(/^railCap\((?:right|left)\[throat\.stairRailIndex\].*guard return';$/gm,'');
+assert(!original.includes("guard return'"));
+const baseline=fixture(baselineScene,original);
+baselineScene.updateMatrixWorld(true);
 const deck=podium.children.find(o=>o.geometry?.parameters?.radiusTop===15.3&&o.geometry?.parameters?.height===.08);
 const steps=scene.children.filter(m=>m.geometry?.parameters?.width===3.5&&m.geometry?.parameters?.depth===.65&&m.geometry?.parameters?.height===.36);
 scene.updateMatrixWorld(true);
@@ -51,10 +59,13 @@ function distance(a,b,v){
  if(Math.abs(twice)>scaled&&(p.every((q,i)=>Math.sign(twice)*cross(q,p[(i+1)%p.length],pa)>=-scaled)||p.every((q,i)=>Math.sign(twice)*cross(q,p[(i+1)%p.length],pb)>=-scaled)))return 0;
  return Math.min(...p.map((q,i)=>segseg(pa,pb,q,p[(i+1)%p.length])));
 }
-function collect(move={}){
+function collect(move={},world=scene,pdf=data){
  const obstacles=[];
- scene.traverse(m=>{
-  if(!m.isMesh||supports.includes(m))return;
+ world.traverse(m=>{
+  if(!m.isMesh)return;
+  const params=m.geometry.parameters;
+  if((m.parent===pdf.podium&&params?.radiusTop===15.3&&params?.height===.08)||
+     (m.parent===world&&params?.width===3.5&&params?.depth===.65&&params?.height===.36))return;
   const a=new T.Box3().setFromObject(m,true),c=m.userData.cafe,j=m.userData.planter, delta=move[c]??[0,0];
   const d=new T.Vector3(delta[0],0,delta[1]);a.translate(d);
   if(!a.intersectsBox(candidateBounds))return;
@@ -63,7 +74,7 @@ function collect(move={}){
   for(let i=0;i<(ix?.count??attr.count);i+=3){
    const pts=[at(i),at(i+1),at(i+2)],b=new T.Box3().setFromPoints(pts);if(b.intersectsBox(candidateBounds))tri.push([b,pts]);
   }
-  const ps=g.parameters,lab=c!==undefined?'café '+c:j!==undefined?'planter '+j:m.parent===gallery?'gallery':m.parent===podiumDetail?'podiumDetail':m.parent===scene?'detached':m.parent===portal?'portal':'other';
+  const ps=g.parameters,lab=c!==undefined?'café '+c:j!==undefined?'planter '+j:m.parent===pdf.gallery?'gallery':m.parent===pdf.podiumDetail?'podiumDetail':m.parent===world?'detached':m.parent===pdf.portal?'portal':'other';
   obstacles.push({a,tri,lab,p:(ps.width??ps.radiusTop??''),type:g.type,mid:a.getCenter(new T.Vector3()).toArray().map(x=>+x.toFixed(3))});
  });
  return obstacles;
@@ -80,8 +91,8 @@ for(let i=0;i<pp.length-1;i++){
  const box=new T.Box3(new T.Vector3(Math.min(a.x,b.x)-radius,lo,Math.min(a.z,b.z)-radius),new T.Vector3(Math.max(a.x,b.x)+radius,hi,Math.max(a.z,b.z)+radius));
  segments.push({a,b,lo,hi,box});
 }
-function audit(move={}){
- const obs=collect(move),found=[];
+function audit(move={},world=scene,pdf=data){
+ const obs=collect(move,world,pdf),found=[];
  for(const ob of obs){
   const hits=[];
   for(let i=0;i<segments.length;i++){
@@ -101,7 +112,7 @@ function audit(move={}){
 }
 
 // The test intentionally expects residual intersections, not a completed walk mode.
-test('4F relocated seating clears the tread/body sweep; rail and balcony still intersect',()=>{
+test('4F furniture stays clear and replacing the crossing guard leaves the upper failure controls',()=>{
  assert.equal(steps.length,49);
  assert(maxSeg<.04);assert(maxRise<.141);
  const before=audit({3:[-4.25,10]}),after=audit();
@@ -110,9 +121,13 @@ test('4F relocated seating clears the tread/body sweep; rail and balcony still i
  assert(cafe(before).some(x=>x.type==='CylinderGeometry'&&x.p===.68&&x.gap===0));
  assert.deepEqual(cafe(after),[]);
  assert.deepEqual(rest(after),rest(before));
- assert.equal(rest(after).length,19);
+ const oldGuard=audit({},baselineScene,baseline), low=x=>x.lab==='podiumDetail'&&x.u[1]<.13;
+ assert.equal(oldGuard.filter(low).length,6);
+ assert(oldGuard.filter(low).some(x=>x.type==='LatheGeometry'&&x.gap===0));
+ assert.deepEqual(after,oldGuard.filter(x=>!low(x)));
+ assert.equal(rest(after).length,13);
  assert(rest(after).some(x=>x.p===2.3&&x.type==='BoxGeometry'&&x.gap===0&&x.u[0]>.60&&x.u[1]>.89));
- assert(rest(after).some(x=>x.lab==='podiumDetail'&&x.type==='LatheGeometry'&&x.gap===0));
+ assert(rest(after).some(x=>x.p===.7&&x.u[0]>=.96));
 });
 
 test('4F moved café assembly stays supported, clear of fixtures and green terrace path',()=>{
@@ -144,4 +159,37 @@ test('4F moved café assembly stays supported, clear of fixtures and green terra
  }
  assert(rim>.72);
  assert(clearance>.865);
+});
+
+test('4F two short guard returns meet original rim and stair posts and preserve the rest of the circular guard',()=>{
+ const {pts,left,right,DX,DZ,throat,remapY}=data;
+ const findCaps=group=>group.children.filter(m=>m.geometry?.parameters?.width===.22&&m.geometry?.parameters?.height===.15);
+ const worldXz=m=>{const v=m.getWorldPosition(new T.Vector3());return xz(v);};
+ const caps=findCaps(podiumDetail), oldCaps=findCaps(baseline.podiumDetail);
+ const removed=new Set(Array.from({length:6},(_,i)=>i+throat.eastRim));
+ assert.equal(oldCaps.length,110);
+ assert.deepEqual(caps.map(worldXz),oldCaps.filter((_,i)=>!removed.has(i)).map(worldXz));
+ const sides=[['east',throat.eastRim,right],['west',throat.westRim,left]];
+ for(const [name,j,side] of sides){
+  const A=pts[j].map((v,k)=>v+[DX,0,DZ][k]), B=side[throat.stairRailIndex];
+  const cap=scene.getObjectByName('4F '+name+' stair guard return');assert(cap);
+  const distance3=Math.hypot(...A.map((v,k)=>v-B[k]));
+  assert(distance3>.46&&distance3<.58);assert.equal(cap.geometry.parameters.depth,distance3+.05);
+  assert(Math.abs(cap.position.x-(A[0]+B[0])/2)<1e-8&&Math.abs(cap.position.z-(A[2]+B[2])/2)<1e-8);
+  // Positive controls: both end posts remain real shapes, not just guide markers.
+  const post=(list,[x,,z])=>list.find(m=>m.geometry?.type==='LatheGeometry'&&Math.hypot(worldXz(m)[0]-x,worldXz(m)[1]-z)<1e-8);
+  assert(post(podiumDetail.children,A));assert(post(scene.children,B));
+  assert(Number.isFinite(support(A[0],A[2]))&&Math.abs(support(B[0],B[2])-remapY(B[1]))<.141);
+  const halfFoot=.60;
+  const chord=pp.slice(0,90).map(xz);
+  assert(Math.min(...chord.slice(1).map((v,k)=>segseg(chord[k],v,[A[0],A[2]],[B[0],B[2]])))>halfFoot+.11);
+ }
+ for(let i=0;i<90;i++){
+  const P=pp[i],Q=pp[i+1],d=Math.hypot(P.x-Q.x,P.z-Q.z);
+  for(const side of [-.6,0,.6]){
+   const x=P.x+side*(P.z-Q.z)/d,z=P.z+side*(Q.x-P.x)/d;
+   const y=support(x,z);
+   assert(Number.isFinite(y)&&Math.abs(y-support(P.x,P.z))<.45,'lower throat samples remain supported');
+  }
+ }
 });
