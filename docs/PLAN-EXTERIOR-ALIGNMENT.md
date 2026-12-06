@@ -14,3 +14,5 @@ The exterior view and the provisional structural plan are separate Three.js grou
 Use the measured 3:1 relationship first for a read-only overlay of anchors and actual slab polygons. Do not merely scale the visitor, guide or door clearance with the drawing. Match real walkable surfaces and doorway geometry separately, explicitly compare podium and cantilever footprints by floor, and land a small regression-testable transform before attempting shared modules or geometry replacement. Preserve the approved exterior outline, 4F open sky, legacy stair/fountain and all controls; no choice of canonical physical scale is implied by this audit.
 
 The first read-only overlay and the measured basin conflict are implemented in [v0.14.11](V0.14.11-VALIDATION.md). The next checkpoint should test a locally fitted, non-shrunk 4F route against real terrace, steps, rim and facade before joining the two models.
+
+[v0.14.12](V0.14.12-VALIDATION.md) verifies a separate local 4F exterior terrace route. It does not resolve the blocked schematic entrance or the stair transition; no canonical physical unit or integrated navigation is implied.
