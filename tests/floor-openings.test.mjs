@@ -449,7 +449,7 @@ test('4–8F program approaches reach solid named zones with 1.2 m continuous cl
  };
  for(const [i,f] of F.floors.entries()){
   const routes=f.circulation?.programApproaches??[];
-  if(!Object.hasOwn(names,f.id)){assert.equal(routes.length,0);continue;}
+  if(!Object.hasOwn(names,f.id)){if(!['9F','10F','11F'].includes(f.id))assert.equal(routes.length,0);continue;}
   const hits=contents(f,'slab'),localBoxes=f.group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry').map(worldBox);
   const above=F.floors[i+1]?members(F.floors[i+1],'transfer'):[];
   const obstacles=[...localBoxes,...above].filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30).map(o=>o.poly.map(pXZ));
@@ -485,6 +485,73 @@ test('4–8F program approaches reach solid named zones with 1.2 m continuous cl
    console.log(id,route.length.toFixed(2),'program minima',edge.toFixed(3),obstruction.toFixed(3));
   }
   assert.equal(f.routeGuide.children.filter(o=>o.material.color.getHex()===0xac5218).length,routes.reduce((n,r)=>n+2*r.points.length-1,0));
+  assert.equal(f.routeGuide.visible,false);
+ }
+});
+
+test('9–11F routes join the existing circulation network and keep water, bar and shaft out of the route',()=>{
+ const span=r=>r.slice(1).map((b,i)=>[r[i],b]);
+ const V=([x,z])=>new T.Vector3(x,0,z), radius=.6;
+ const labels={
+  '9F':['私人俱樂部','豪華套房'],'10F':['皇家套房','行政套房'],
+  '11F':['第二空中花園','無邊泳池外圍','Sky Bar 外側']
+ };
+ for(const [i,f] of F.floors.entries()){
+  if(!Object.hasOwn(labels,f.id))continue;
+  const routes=f.circulation.programApproaches;
+  const zones=Object.fromEntries(f.zones.map(z=>[z.id,z]));
+  const slab=contents(f,'slab');
+  const boundary=f.slab.surfaces.flatMap(s=>[s.outer,...s.holes]).map(p=>p.map(V));
+  const boxes=f.group.children.filter(o=>o.isMesh&&o.geometry.type==='BoxGeometry')
+   .map(o=>({...worldBox(o),volume:o.userData.programVolume}));
+  const overhead=F.floors[i+1]?members(F.floors[i+1],'transfer'):[];
+  const obstacles=[...boxes,...overhead].filter(o=>o.top>f.y+.05&&o.bottom<f.y+2.30)
+   .map(o=>o.poly.map(pXZ));
+  const spine=span(f.circulation.linkToWingC.map(V));
+  const core=f.circulation.coreBranches.find(b=>b.id==='C');
+  const corePath=span(core.points.map(V));
+  const connected=(p,lines)=>lines.some(([a,b])=>pointSegmentDistance(p,a,b)<1e-8);
+  assert.deepEqual(routes.map(r=>r.name??zones[r.zoneId].name),labels[f.id]);
+  if(f.id==='11F'){
+   assert.deepEqual(routes.map(r=>r.destination),[undefined,'pool-perimeter','bar-exterior']);
+   assert.deepEqual(routes.map(r=>r.joins),[undefined,'C','C']);
+   assert(connected(V(core.points.at(-1)),spine),'11F core branch is disconnected from spine');
+  }
+  for(const r of routes){
+   const id=f.id+' '+(r.destination??zones[r.zoneId].name);
+   const path=r.points.map(V),lines=span(path),end=r.points.at(-1);
+   assert(connected(path[0],r.joins==='C'?corePath:spine),id+' disconnected');
+   const edge=sweepDistance(lines,boundary),body=sweepDistance(lines,obstacles);
+   assert(edge>=radius&&body>=radius,`${id}: slab ${edge}, obstruction ${body}`);
+   close(r.length,lines.reduce((s,[a,b])=>s+a.distanceTo(b),0),1e-6);
+   const zone=zones[r.zoneId];
+   if(r.destination!=='bar-exterior')
+    assert(zone.surfaces.some(s=>inside(end,s.outer)&&!s.holes.some(h=>inside(end,h))),id+' missed zone');
+   if(r.destination){
+    const volume=boxes.find(o=>o.volume===(r.destination==='pool-perimeter'?'pool':'bar')).poly.map(pXZ);
+    const clearance=Math.min(...edges(volume).map(([a,b])=>pointSegmentDistance(path.at(-1),a,b)));
+    assert(!inside(end,points(volume))&&clearance>=radius&&clearance<=1.25,id+' missed outside target');
+    if(r.destination==='pool-perimeter'){
+     const label=V(zone.label);
+     assert(inside(zone.label,points(volume)),id+' existing zone label must not be used as the endpoint');
+     assert.equal(sweepDistance([[V(core.points.at(-1)),label]],[volume]),0,id+' straight route into pool is a negative control');
+    }
+   }
+   for(const [a,b] of lines){
+    const count=Math.ceil(a.distanceTo(b)/.15);assert(count>0,id+' zero segment');
+    for(let j=0;j<=count;j++){
+     const p=a.clone().lerp(b,j/count),q=[p.x,p.z];
+     assert(hit(slab,q,f.y)&&!obstacles.some(o=>inside(q,points(o))),id+' unsupported or obstructed center');
+     for(let k=0;k<12;k++){
+      const t=k*Math.PI/6;
+      assert(hit(slab,[p.x+radius*Math.cos(t),p.z+radius*Math.sin(t)],f.y),id+' unsupported rim');
+     }
+    }
+   }
+   console.log(id,r.length.toFixed(2),'slab and obstruction',edge.toFixed(3),body.toFixed(3));
+  }
+  assert.equal(f.routeGuide.children.filter(o=>o.material.color.getHex()===0xac5218).length,
+   routes.reduce((n,r)=>n+2*r.points.length-1,0));
   assert.equal(f.routeGuide.visible,false);
  }
 });
