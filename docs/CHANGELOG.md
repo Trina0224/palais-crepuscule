@@ -1,5 +1,5 @@
 # Changelog
-- v0.14.11: add an opt-in plan/exterior alignment overlay for B4–11F, preserving existing geometry. Show the verified 4F fountain clearance conflict and mark 11F unbuilt allowances. See [validation](V0.14.11-VALIDATION.md).
+- v0.14.11: add an opt-in plan/exterior alignment overlay for B4–11F, preserving existing geometry. Show the verified 4F fountain clearance conflict and mark 11F unbuilt allowances. Cloudflare version 965a5f5c-5434-4fc9-b381-2ae6cd8cbb13. See [validation](V0.14.11-VALIDATION.md).
 - v0.14.10: guide 9–11F program zones, with separate 11F pool-perimeter and Sky Bar exterior approaches from the existing C-core route. Preserve slabs, shafts, structure and exterior. Cloudflare version 516c55f3-39d2-4025-ab11-56f0137a4b29. See [validation](V0.14.10-VALIDATION.md).
 - v0.14.9: connect 11 plan-guidance branches to existing 4–8F program zones, detouring around the dance and museum voids. No slab or exterior changes. Cloudflare version c3dab502-6e35-4396-b33d-bf5ff60f18df. See [validation](V0.14.9-VALIDATION.md).
 - v0.14.8: add B4–B1 pedestrian plan guidance from four lift landings to three existing zones per floor; no new structural geometry, vehicle ramp, or walk mode. Cloudflare version 68490f7b-536e-420b-bf52-e535baec1a9b. See [validation](V0.14.8-VALIDATION.md).
