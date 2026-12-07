@@ -1,6 +1,7 @@
 // Keep one deployable Worker module while editing room data in its own source module.
 import {readFile,writeFile} from 'node:fs/promises';
 import {room5F,roomSecond5F,roomCorridor5F,roomCoreApproach5F} from '../src/guest-room-5f.mjs';
+import {section5F,buildExteriorSection5F} from '../src/exterior-section-5f.mjs';
 const path=new URL('../worker.js',import.meta.url);
 const source=await readFile(path,'utf8');
 const envelope=/^(export default \{fetch\(\)\{return new Response\()("(?:[^"\\]|\\[\s\S])*")([\s\S]*)$/;
@@ -10,6 +11,8 @@ const html=JSON.parse(m[2]);
 const marker=/\/\* BEGIN GENERATED ROOM DATA \*\/[\s\S]*?\/\* END GENERATED ROOM DATA \*\//g;
 if([...html.matchAll(marker)].length!==1)throw Error('Expected one room data block');
 const result=html.replace(marker,()=>`/* BEGIN GENERATED ROOM DATA */\nconst room5F=${JSON.stringify(room5F)};\nconst roomSecond5F=${JSON.stringify(roomSecond5F)};\nconst roomCorridor5F=${JSON.stringify(roomCorridor5F)};\nconst roomCoreApproach5F=${JSON.stringify(roomCoreApproach5F)};
+const section5F=${JSON.stringify(section5F)};
+${buildExteriorSection5F.toString()}
 /* END GENERATED ROOM DATA */`);
 if(process.argv.includes('--check')){
  if(result!==html)throw Error('Worker room data is stale; run node scripts/sync-room-data.mjs');
