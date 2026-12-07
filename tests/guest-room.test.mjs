@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {test} from 'node:test';
+import * as T from 'three';
+import {room5F as expected} from '../src/guest-room-5f.mjs';
+
+const source=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
+const script=(await (await worker.fetch(new Request('https://preview.example/'))).text()).match(/<script type="module">([\s\S]*?)<\/script>/)[1];
+const region=(a,b)=>{const i=script.indexOf(a),j=script.indexOf(b,i);assert(i>=0&&j>i);return script.slice(i,j);};
+const center=script.match(/CX=(-?[\d.]+),CZ=(-?[\d.]+);/);
+const F=new Function('T','CX','CZ',`
+ const material=new T.MeshBasicMaterial(),cream=material;
+ const mat=()=>material,scene=new T.Scene();
+ const mesh=(geometry,material,x,y,z,parent)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,z);parent.add(m);return m;};
+ const box=(w,h,d,m,x,y,z,g)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z,g);
+ ${region('const cap=new','slab(cap,')}
+ ${region('/* v0.14 schematic','function labelSprite')}
+ const labelSprite=()=>{};
+ ${region('function zone(','const overlay=')}
+ scene.updateMatrixWorld(true);
+ return {floors,room5F,guestRoom,outlineClearance};
+`)(T,+center[1],+center[2]);
+
+const {floors,room5F:room,guestRoom,outlineClearance}=F;
+const f=floors.find(f=>f.id==='5F');
+const ring=([x0,x1,z0,z1])=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];
+const edges=ring=>ring.map((p,i)=>[p,ring[(i+1)%ring.length]]);
+const bounds=o=>{const {min,max}=new T.Box3().setFromObject(o,true);return [min.x,max.x,min.z,max.z];};
+const inside=([x,z],q)=>q.reduce((s,[a,b],i)=>{
+ const [c,d]=q[(i+1)%q.length];return (b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a?!s:s;
+},false);
+const slab=f.slab.surfaces.find(s=>inside(room.route[0],s.outer));
+const width=room.routeWidth/2;
+const support=route=>{
+ assert(route.every(p=>inside(p,slab.outer)&&!slab.holes.some(q=>inside(p,q))));
+ assert(outlineClearance(route,edges(slab.outer))>width);
+ for(const hole of slab.holes)assert(outlineClearance(route,edges(hole))>width);
+};
+const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0);
+const sceneSlabs=f.group.children.filter(o=>o.userData.surface==='slab');
+const partitions=guestRoom.g.children.filter(o=>o.userData.interior==='partition');
+
+test('5F room data is generated from the independent source and room is the approved Deluxe area range',()=>{
+ assert.deepEqual(room,expected);
+ assert.equal(f.y,20);
+ assert(Math.abs(f.slab.netArea-8712.001702)<1e-6);
+ assert.equal(guestRoom.g.parent,f.group);
+ const [x0,x1,z0,z1]=room.bounds;
+ assert.equal((x1-x0)*(z1-z0),room.area);
+ assert(room.area>=65&&room.area<=80);
+ assert.equal(partitions.length,8);
+ assert.equal(guestRoom.g.children.filter(o=>['bed','bath','vanity'].includes(o.userData.interior)).length,3);
+});
+
+test('guest and bath routes are joined, continuously supported and clear of actual interior and structural meshes',()=>{
+ const built=f.circulation.programApproaches.find(a=>a.zoneId==='5F-C');
+ assert.deepEqual(room.route[0],built.points.at(-1));
+ assert.deepEqual(room.bathRoute[0],room.route[3]);
+ const footprint=[...ring(room.bounds),ring(room.bounds)[0]];
+ support(footprint);
+ const blockers=[...f.group.children.filter(o=>['column','coreWall','beam','landingGuard'].includes(o.userData.structure)),
+   ...guestRoom.g.children.filter(o=>o.userData.interior)];
+ let tested=0;
+ for(const route of [room.route,room.bathRoute]){
+  support(route);
+  for(const obs of blockers){
+   const b=bounds(obs);
+   assert(!route.some(p=>inside(p,ring(b))),'route enters '+JSON.stringify(obs.userData));
+   assert(outlineClearance(route,edges(ring(b)))>width,'route too close to '+JSON.stringify(obs.userData));
+  }
+  for(let i=1;i<route.length;i++){
+   const [x,z]=route[i-1],[xx,zz]=route[i],n=Math.ceil(Math.hypot(xx-x,zz-z)/.1);
+   for(let j=0;j<=n;j++) for(const [dx,dz] of [[0,0],[.6,0],[-.6,0],[0,.6],[0,-.6]]){
+    ray.set(new T.Vector3(x+(xx-x)*j/n+dx,f.y+.3,z+(zz-z)*j/n+dz),down);
+    assert(Math.abs(ray.intersectObjects(sceneSlabs)[0].point.y-f.y)<1e-6);tested++;
+   }
+  }
+ }
+ assert(tested>850);
+});
+
+test('bath and room openings are real wall gaps, with solid-wall controls',()=>{
+ const at=(origin,direction)=>{ray.set(new T.Vector3(...origin),new T.Vector3(...direction));
+  ray.far=.35;const found=ray.intersectObjects(partitions,false).length;ray.far=Infinity;return found;};
+ for(const y of [20.22,21,22.15]){
+  assert.equal(at([45.8,y,11.6],[1,0,0]),0);
+  assert.equal(at([45.8,y,13],[1,0,0]),1);
+  assert.equal(at([48,y,14.6],[0,0,1]),0);
+  assert.equal(at([46.5,y,14.6],[0,0,1]),1);
+ }
+});

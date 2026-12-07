@@ -8,7 +8,7 @@ const scene=new T.Scene();
 const fakeCtx={fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){}};
 const code=html.slice(html.indexOf('const mat='),html.indexOf('function view(p,t)'));
 const guideSource=html.slice(html.indexOf('const terraceRoute4F='),html.indexOf('let basinSection'));
-const {podium,stairCurve}=new Function('T','document','scene',code+'\nreturn {podium,stairCurve};')(T,{createElement:()=>({getContext:()=>fakeCtx})},scene);
+const {podium,stairCurve,mainMass}=new Function('T','document','scene',code+'\nreturn {podium,stairCurve,mainMass};')(T,{createElement:()=>({getContext:()=>fakeCtx})},scene);
 const {terraceRoute4F,terraceRouteRadius,terraceStairGuide4F}=new Function('stairCurve',guideSource+'\nreturn {terraceRoute4F,terraceRouteRadius,terraceStairGuide4F};')(stairCurve);
 
 const deck=podium.children.find(o=>o.geometry?.parameters?.radiusTop===15.3&&o.geometry?.parameters?.height===.08);
@@ -126,4 +126,18 @@ test('The 4F stair guide joins the existing green route to the supported north p
  assert.equal(samples,26910);
  assert(smax<.281);
  console.log('4F stair guide',{samples,smax,maxSeg,maxRise,bodyRadius:radius,uncorrectedHits:hits});
+});
+
+test('north landing is at 5F datum and remains blocked to the east by the legacy wall',()=>{
+ const b=new T.Box3().setFromObject(landing,true);
+ const mass=mainMass.children.find(o=>o.geometry?.parameters?.width===12 && o.geometry?.parameters?.depth===34);
+ assert(mass);
+ assert(Math.abs(b.max.y-20.01011236)<1e-6);
+ for(const z of [-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12]){
+  for(const y of [.3,1,1.8]){
+   ray.set(origin.set(8.65,b.max.y+y,z),new T.Vector3(1,0,0));
+   const hit=ray.intersectObject(mass,false)[0];
+   assert(Math.abs(hit.point.x-10)<1e-6);
+  }
+ }
 });

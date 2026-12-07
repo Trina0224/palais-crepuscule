@@ -1,4 +1,5 @@
 # Changelog
+- v0.14.17: add a 72 m² Deluxe 5F guest-room pilot, real partition gaps, a supported plan guide and focused plan/3D views. No legacy exterior link or walk mode. See [validation](V0.14.17-VALIDATION.md).
 - v0.14.16: connect the 4F terrace guide to the upper courtyard stair landing in the alignment overlay. The blue line avoids the original trim without moving exterior geometry. Not a walking mode. Cloudflare version c2c466bf-3423-4a9b-89ea-4540fcb80728. See [validation](V0.14.16-VALIDATION.md).
 - v0.14.15: cut a localized upper courtyard balcony stair opening, keep the upper landing and wrap the remaining edge with guards. The head-height trim and unconnected green route remain; walking stays disabled. Cloudflare version f90a850d-a40c-41bc-b713-f7c9f7f0d849. See [validation](V0.14.15-VALIDATION.md).
 - v0.14.14: open the low 4F stair throat by joining the terrace rail to the two existing stair handrails; retain upper balcony/guard/trim failures and keep walking disabled. Cloudflare version 6946c196-c901-4856-bc8c-432a1faf969b. See [validation](V0.14.14-VALIDATION.md).
