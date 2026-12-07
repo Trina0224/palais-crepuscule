@@ -1,4 +1,5 @@
 # Changelog
+- v0.14.15: cut a localized upper courtyard balcony stair opening, keep the upper landing and wrap the remaining edge with guards. The head-height trim and unconnected green route remain; walking stays disabled. See [validation](V0.14.15-VALIDATION.md).
 - v0.14.14: open the low 4F stair throat by joining the terrace rail to the two existing stair handrails; retain upper balcony/guard/trim failures and keep walking disabled. Cloudflare version 6946c196-c901-4856-bc8c-432a1faf969b. See [validation](V0.14.14-VALIDATION.md).
 - v0.14.13: relocate one café table-and-chair set on the 4F terrace to eliminate its stair interference; record remaining rail and balcony collisions from the actual scene. Preserve treads, architectural geometry and controls. Cloudflare version 571c3080-b2a1-4a96-9b00-e5c207bebc02. See [validation](V0.14.13-VALIDATION.md).
 - v0.14.12: add a 4F exterior terrace bypass to the alignment overlay, verified against actual deck and obstruction geometry; preserve the separate schematic route, exterior and stairs. Cloudflare version 38dabbcf-d119-4f71-a14c-bb679c1af2a9. See [validation](V0.14.12-VALIDATION.md).

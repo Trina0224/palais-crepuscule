@@ -11,15 +11,24 @@ const code=html.slice(html.indexOf('const mat='),html.indexOf('function view(p,t
 .replace('s*.25,.23,t*.25,g)}}','s*.25,.23,t*.25,g)} for(const m of scene.children)if(!prev.has(m))m.traverse(n=>n.userData.cafe=i);}')
 .replace('let a=i*.22,x=14.7*Math.cos(a),z=2+14.7*Math.sin(a);','const prev=new Set(scene.children);let a=i*.22,x=14.7*Math.cos(a),z=2+14.7*Math.sin(a);')
 .replace('flowers(x,Y+.7,z)}','flowers(x,Y+.7,z);for(const m of scene.children)if(!prev.has(m))m.traverse(n=>n.userData.planter=i); }');
-const fixture=(target,source)=>new Function('T','document','scene',source+'\nreturn {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim,pts,left,right,throat,DX,DZ,remapY};')(T,{createElement:()=>({getContext:()=>fakeCtx})},target);
+const fixture=(target,source)=>new Function('T','document','scene',source+'\nreturn {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim,pts,left,right,throat,DX,DZ,remapY,upperStairBay};')(T,{createElement:()=>({getContext:()=>fakeCtx})},target);
 const data=fixture(scene,code);
 const {podium,podiumDetail,gardenBasin,stairCurve,CX,CZ,portal,L,gallery,mainMass,trim}=data;
 const baselineScene=new T.Scene();
 const original=code.replace('rail(pts.slice(0,throat.eastRim+1),podiumDetail);rail(pts.slice(throat.westRim),podiumDetail);','rail(pts,podiumDetail);')
 .replace(/^railCap\((?:right|left)\[throat\.stairRailIndex\].*guard return';$/gm,'');
-assert(!original.includes("guard return'"));
+assert(!original.includes("east stair guard return'"));
+assert(!original.includes("west stair guard return'"));
 const baseline=fixture(baselineScene,original);
 baselineScene.updateMatrixWorld(true);
+const uncut=new T.Scene();
+const pre='if(k===1)buildUpperStairBalcony(y);else{box(2.3,.42,29,cream,8.85,y-.2,1,trim);p=[];for(let z=-11;z<=16;z+=.5)p.push([7.7,y,z]);rail(p,trim)}';
+assert(code.includes(pre));
+const uncutCode=code.replace(pre,pre.slice(pre.indexOf('else{')+5,-1))
+ .replace(/^railCap\(right\.at\(-1\).*upper stair landing guard return';$/m,'');
+const uncutData=fixture(uncut,uncutCode);
+uncut.updateMatrixWorld(true);
+
 const deck=podium.children.find(o=>o.geometry?.parameters?.radiusTop===15.3&&o.geometry?.parameters?.height===.08);
 const steps=scene.children.filter(m=>m.geometry?.parameters?.width===3.5&&m.geometry?.parameters?.depth===.65&&m.geometry?.parameters?.height===.36);
 scene.updateMatrixWorld(true);
@@ -125,9 +134,13 @@ test('4F furniture stays clear and replacing the crossing guard leaves the upper
  assert.equal(oldGuard.filter(low).length,6);
  assert(oldGuard.filter(low).some(x=>x.type==='LatheGeometry'&&x.gap===0));
  assert.deepEqual(after,oldGuard.filter(x=>!low(x)));
- assert.equal(rest(after).length,13);
- assert(rest(after).some(x=>x.p===2.3&&x.type==='BoxGeometry'&&x.gap===0&&x.u[0]>.60&&x.u[1]>.89));
- assert(rest(after).some(x=>x.p===.7&&x.u[0]>=.96));
+ const oldUpper=audit({},uncut,uncutData);
+ assert.equal(oldUpper.length,13);
+ assert(oldUpper.some(x=>x.p===2.3&&x.type==='BoxGeometry'&&x.gap===0&&x.u[0]>.60&&x.u[1]>.89));
+ const trimStrip=x=>x.p===.7&&x.u[0]>=.96;
+ assert.equal(oldUpper.filter(trimStrip).length,1);
+ assert.deepEqual(after,oldUpper.filter(trimStrip));
+
 });
 
 test('4F moved café assembly stays supported, clear of fixtures and green terrace path',()=>{
@@ -192,4 +205,61 @@ test('4F two short guard returns meet original rim and stair posts and preserve 
    assert(Number.isFinite(y)&&Math.abs(y-support(P.x,P.z))<.45,'lower throat samples remain supported');
   }
  }
+});
+
+test('upper stair slot removes only the conflicting balcony volume and keeps the wall ledge and both original landing areas',()=>{
+ const q=data.upperStairBay, tol=2e-6;
+ const boxes=Object.fromEntries(['north landing','wall ledge','south deck'].map(k=>[k,scene.getObjectByName('upper stair '+k)]));
+ const old=uncutData.trim.children.find(o=>o.geometry?.parameters?.width===2.3&&o.geometry?.parameters?.depth===29&&o.position.y<17);
+ const oldBounds=new T.Box3().setFromObject(old,true);
+ const expect=(m,x0,x1,z0,z1)=>{
+  assert.ok(m); const b=new T.Box3().setFromObject(m,true);
+  assert(b.min.distanceTo(new T.Vector3(x0,oldBounds.min.y,z0))<tol);
+  assert(b.max.distanceTo(new T.Vector3(x1,oldBounds.max.y,z1))<tol);
+  return (b.max.x-b.min.x)*(b.max.z-b.min.z);
+ };
+ const north=expect(boxes['north landing'],q.west,q.east,q.minZ,q.north), ledge=expect(boxes['wall ledge'],q.ledge,q.east,q.north,q.south), south=expect(boxes['south deck'],q.west,q.east,q.south,q.maxZ);
+ const removed=(q.east-q.west)*(q.maxZ-q.minZ)-north-ledge-south;
+ assert(Math.abs(removed-12.9492)<1e-5); // exterior model square units, not m²
+ const otherDecks=g=>g.children.filter(o=>o.geometry?.parameters?.width===2.3&&o.geometry?.parameters?.depth===29&&o.position.y>17);
+ assert.deepEqual(otherDecks(trim).map(o=>[o.position.toArray(),Array.from(o.geometry.attributes.position.array)]),otherDecks(uncutData.trim).map(o=>[o.position.toArray(),Array.from(o.geometry.attributes.position.array)]));
+ // Volumetric penultimate tread conflict, not merely a gap at head height.
+ const v=stairCurve.getPoint(.90), tread=support(v.x,v.z);
+ assert(tread>=oldBounds.min.y+.35&&tread<=oldBounds.max.y-.08);
+ ray.set(origin.set(v.x,45,v.z),down);
+ assert(ray.intersectObject(old,false).length>0);
+ assert.equal(ray.intersectObjects(Object.values(boxes),false).length,0);
+ assert((q.ledge-(stairCurve.getPoint(1).x+radius))>.22);
+});
+test('last stair tread overlaps the upper landing across its measured band with independent guard bearings',()=>{
+ const q=data.upperStairBay, near=scene.getObjectByName('upper stair north landing'), ledge=scene.getObjectByName('upper stair wall ledge'), south=scene.getObjectByName('upper stair south deck');
+ const rise=.05,maxRiser=.141, base=stairCurve.getPoint(1).x;
+ let sampleCount=0, maximumStep=0;
+ for(let i=0;i<=24;i++){
+  const x=base-.60+i*.05;let prior;
+  for(let j=0;j<=88;j++){
+   const z=-.8-j*.025;
+   ray.set(origin.set(x,45,z),down);
+   const deckY=ray.intersectObject(near,false)[0]?.point.y??-Infinity;
+   const treadY=ray.intersectObjects(steps,false)[0]?.point.y??-Infinity;
+   if(j===15){assert(Number.isFinite(deckY)&&Number.isFinite(treadY),'top tread and deck overlap across the full band');assert(treadY>deckY&&treadY-deckY<rise);}
+   const y=Math.max(deckY,treadY);assert(Number.isFinite(y),'arrival has a hole');
+   if(prior!==undefined)maximumStep=Math.max(maximumStep,Math.abs(y-prior));prior=y;sampleCount++;
+   if(j>=27)assert(Math.abs(deckY-20.0101122856)<1e-6,'landing remains a real deck past the last tread');
+  }
+ }
+ assert.equal(sampleCount,2225);assert(maximumStep<maxRiser);
+ const posts=trim.children.filter(m=>m.geometry?.type==='LatheGeometry');
+ for(const post of posts.filter(m=>Math.abs(m.position.x-q.guardX)<1e-8&&m.position.z>=q.northPostZ-.10-1e-9&&m.position.z<=q.southPostZ+1e-9)){
+  for(const dx of [-.14,0,.14]){
+   ray.set(origin.set(post.position.x+dx,45,post.position.z),down);
+   assert(ray.intersectObjects([near,ledge,south],false).some(res=>Math.abs(res.point.y-20.0101122856)<1e-6),'guard post footing lacks deck support');
+  }
+ }
+ const spans=trim.children.filter(m=>m.name==='upper stair side guard span');assert.equal(spans.length,19);
+ const end=posts.find(m=>Math.abs(m.position.x-q.west)<1e-8&&m.position.z===q.northPostZ&&Math.abs(m.position.y-16.45)<1e-8);assert(end);
+ const join=trim.getObjectByName('upper stair landing guard return');assert(join&&trim.getObjectByName('upper stair guard wall return'));
+ const initial=data.right.at(-1);
+ assert(scene.children.some(m=>m.geometry?.type==='LatheGeometry'&&m.position.distanceTo(new T.Vector3(...initial))<1e-8));
+ [0,2].forEach(i=>assert(Math.abs(join.position.toArray()[i]-(initial[i]+end.position.toArray()[i])/2)<1e-8));
 });
