@@ -1,5 +1,5 @@
 # Changelog
-- v0.14.19: verify the 5F C-core landing approach to the guest corridor and show the actual legacy C section with plan-only route and room projections. No exterior opening or walk mode. See [validation](V0.14.19-VALIDATION.md).
+- v0.14.19: verify the 5F C-core landing approach to the guest corridor and show the actual legacy C section with plan-only route and room projections. No exterior opening or walk mode. Cloudflare version 87b1cb66-fe23-4b50-94d4-909fb5bec8cd. See [validation](V0.14.19-VALIDATION.md).
 - v0.14.18: add 5F-C-02 and a shared corridor with actual partition openings and two verified 1.2 m room approaches. No exterior or walking connection. Cloudflare version 1df491e2-a502-4548-8eac-5b7be95852b2. See [validation](V0.14.18-VALIDATION.md).
 - v0.14.17: add a 72 m² Deluxe 5F guest-room pilot, real partition gaps, a supported plan guide and focused plan/3D views. No legacy exterior link or walk mode. Cloudflare version 60856143-2622-41ce-9329-a29713e37551. See [validation](V0.14.17-VALIDATION.md).
 - v0.14.16: connect the 4F terrace guide to the upper courtyard stair landing in the alignment overlay. The blue line avoids the original trim without moving exterior geometry. Not a walking mode. Cloudflare version c2c466bf-3423-4a9b-89ea-4540fcb80728. See [validation](V0.14.16-VALIDATION.md).
