@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
-import {room5F as expected} from '../src/guest-room-5f.mjs';
+import {room5F as expected,roomSecond5F as expectedSecond,roomCorridor5F as expectedCorridor} from '../src/guest-room-5f.mjs';
 
 const source=await readFile(new URL('../worker.js',import.meta.url),'utf8');
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
@@ -19,7 +19,7 @@ const F=new Function('T','CX','CZ',`
  const labelSprite=()=>{};
  ${region('function zone(','const overlay=')}
  scene.updateMatrixWorld(true);
- return {floors,room5F,guestRoom,outlineClearance};
+ return {floors,room5F,guestRoom,roomSecond5F,secondGuestRoom,roomCorridor5F,guestCorridor,outlineClearance};
 `)(T,+center[1],+center[2]);
 
 const {floors,room5F:room,guestRoom,outlineClearance}=F;
@@ -88,5 +88,67 @@ test('bath and room openings are real wall gaps, with solid-wall controls',()=>{
   assert.equal(at([45.8,y,13],[1,0,0]),1);
   assert.equal(at([48,y,14.6],[0,0,1]),0);
   assert.equal(at([46.5,y,14.6],[0,0,1]),1);
+ }
+});
+
+const {roomSecond5F:second,secondGuestRoom,roomCorridor5F:corridor,guestCorridor}=F;
+const otherMeshes=[...secondGuestRoom.g.children,...guestCorridor.g.children].filter(o=>o.userData.interior);
+const blockers=[...f.group.children.filter(o=>['column','coreWall','beam','landingGuard'].includes(o.userData.structure)),
+ ...guestRoom.g.children.filter(o=>o.userData.interior),...otherMeshes];
+
+test('two unique 5F rooms share one continuous party wall without duplicate coincident wall faces',()=>{
+ assert.deepEqual(second,expectedSecond);
+ assert.deepEqual(corridor,expectedCorridor);
+ for(const data of [second,corridor]){
+  const polygon=ring(data.bounds);support([...polygon,polygon[0]]);
+ }
+ for(const m of otherMeshes)for(const s of f.group.children.filter(o=>o.userData.structure)){
+  const b=new T.Box3().setFromObject(m,true);
+  assert(!b.intersectsBox(new T.Box3().setFromObject(s,true)),'interior overlaps structure: '+JSON.stringify(s.userData));
+ }
+ assert.equal(second.bounds[2],room.bounds[3]);
+ assert.equal((second.bounds[1]-second.bounds[0])*(second.bounds[3]-second.bounds[2]),second.area);
+ const shared=[...room.walls,...second.walls].filter(seg=>seg.every(([,z])=>z===18));
+ assert.deepEqual(shared,[[[54,18],[46,18]]]);
+ assert.equal(secondGuestRoom.g.parent,f.group);
+ assert.equal(guestCorridor.g.parent,f.group);
+});
+
+test('connected corridor and both rooms clear actual obstruction meshes and have continuous 1.2 m slab support',()=>{
+ assert.deepEqual(corridor.spine[0],room.route[2]);
+ assert.deepEqual(corridor.spine[1],second.route[0]);
+ assert.deepEqual(second.bathRoute[0],second.route[1]);
+ let hits=0;
+ for(const route of [room.route,room.bathRoute,corridor.spine,second.route,second.bathRoute]){
+  support(route);
+  for(const obs of blockers){
+   const polygon=ring(bounds(obs));
+   assert(!route.some(p=>inside(p,polygon)),JSON.stringify(obs.userData));
+   assert(outlineClearance(route,edges(polygon))>width,JSON.stringify(obs.userData));
+  }
+  for(let i=1;i<route.length;i++){
+   const [x,z]=route[i-1],[xx,zz]=route[i],n=Math.ceil(Math.hypot(xx-x,zz-z)/.10);
+   for(let j=0;j<=n;j++)for(const a of [NaN,0,Math.PI/4,Math.PI/2,3*Math.PI/4,Math.PI,5*Math.PI/4,3*Math.PI/2,7*Math.PI/4]){
+    ray.set(new T.Vector3(x+(xx-x)*j/n+(Number.isNaN(a)?0:width*Math.cos(a)),f.y+.4,z+(zz-z)*j/n+(Number.isNaN(a)?0:width*Math.sin(a))),down);
+    assert(Math.abs(ray.intersectObjects(sceneSlabs)[0]?.point.y-f.y)<1e-6);
+    hits++;
+   }
+  }
+ }
+ assert(hits>3200);
+});
+
+test('second room and bath have separate real openings and the party wall stays solid',()=>{
+ const walls=blockers.filter(o=>o.userData.interior==='partition');
+ const at=(origin,direction)=>{
+  ray.set(new T.Vector3(...origin),new T.Vector3(...direction));
+  ray.far=.4;const n=ray.intersectObjects(walls,false).length;ray.far=Infinity;return n;
+ };
+ for(const y of [20.22,21,22.15]){
+  assert.equal(at([45.8,y,21.6],[1,0,0]),0);
+  assert.equal(at([45.8,y,23],[1,0,0]),1);
+  assert.equal(at([48,y,24.6],[0,0,1]),0);
+  assert.equal(at([46.5,y,24.6],[0,0,1]),1);
+  assert.equal(at([50,y,17.8],[0,0,1]),1);
  }
 });

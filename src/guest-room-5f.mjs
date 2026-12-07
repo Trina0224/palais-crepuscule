@@ -21,3 +21,28 @@ export const room5F = {
  ],
  wallHeight:2.8, wallThickness:.18, routeWidth:1.2
 };
+
+// 5F-C-02 shares the wall at Z=18 with C-01; the downstream room does
+// not render a duplicate wall. Both doors open to one corridor, not to each other.
+const shiftPoint=([x,z])=>[x,z+10];
+const shiftBounds=([a,b,c,d])=>[a,b,c+10,d+10];
+export const roomCorridor5F={
+ id:'5F-C-corridor',floor:'5F',
+ bounds:[42.45,46,10.6,25.5],
+ westWall:[[42.45,13],[42.45,25.5]],
+ spine:[[43.6,11.6],[43.6,21.6],[43.6,24.7]],
+ routeWidth:1.2
+};
+export const roomSecond5F={
+ ...room5F,id:'5F-C-02',type:'Deluxe Corner',area:80,
+ bounds:[46,54,18,28], bathroom:shiftBounds(room5F.bathroom),
+ walls:[
+  [[54,18],[54,28]],[[54,28],[46,28]],
+  [[46,28],[46,22.6]],[[46,20.6],[46,18]],
+  ...room5F.walls.slice(5).map(w=>w.map(shiftPoint))
+ ],
+ openings:room5F.openings.map(o=>({...o,threshold:shiftPoint(o.threshold)})),
+ route:[[43.6,21.6],[48,21.6],[51,23]],
+ bathRoute:room5F.bathRoute.map(shiftPoint),
+ furniture:room5F.furniture.map(f=>({...f,bounds:shiftBounds(f.bounds)}))
+};
