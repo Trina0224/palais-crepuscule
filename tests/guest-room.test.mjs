@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
-import {room5F as expected,roomSecond5F as expectedSecond,roomCorridor5F as expectedCorridor} from '../src/guest-room-5f.mjs';
+import {room5F as expected,roomSecond5F as expectedSecond,roomCorridor5F as expectedCorridor,roomCoreApproach5F as expectedApproach} from '../src/guest-room-5f.mjs';
 
 const source=await readFile(new URL('../worker.js',import.meta.url),'utf8');
 const worker=(await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'))).default;
@@ -19,7 +19,7 @@ const F=new Function('T','CX','CZ',`
  const labelSprite=()=>{};
  ${region('function zone(','const overlay=')}
  scene.updateMatrixWorld(true);
- return {floors,room5F,guestRoom,roomSecond5F,secondGuestRoom,roomCorridor5F,guestCorridor,outlineClearance};
+ return {floors,room5F,guestRoom,roomSecond5F,secondGuestRoom,roomCorridor5F,guestCorridor,outlineClearance,roomCoreApproach5F,meshSectionXZ,coreC};
 `)(T,+center[1],+center[2]);
 
 const {floors,room5F:room,guestRoom,outlineClearance}=F;
@@ -151,4 +151,50 @@ test('second room and bath have separate real openings and the party wall stays 
   assert.equal(at([46.5,y,24.6],[0,0,1]),1);
   assert.equal(at([50,y,17.8],[0,0,1]),1);
  }
+});
+
+test('north gap of the 5F C core joins the room corridor with a 1.2 m supported external approach',()=>{
+ const route=F.roomCoreApproach5F;
+ assert.deepEqual(route,expectedApproach);
+ assert.deepEqual(route.at(-1),corridor.spine[0]);
+ assert.deepEqual(F.coreC.slice(0,2).map(({x,z})=>[x,z]),[[46,-16],[64,-16]]);
+ support(route);
+ for(const obs of blockers){
+  const p=ring(bounds(obs));
+  assert(!route.some(q=>inside(q,p)),JSON.stringify(obs.userData));
+  assert(outlineClearance(route,edges(p))>width,JSON.stringify(obs.userData));
+ }
+ const coreWalls=f.group.children.filter(o=>o.userData.structure==='coreWall');
+ for(const y of [20.22,21.2,22.15]){
+  const hits=x=>{ray.set(new T.Vector3(x,y,-16.65),new T.Vector3(0,0,1));ray.far=.85;
+   const n=ray.intersectObjects(coreWalls,false).length;ray.far=Infinity;return n;};
+  for(const x of [54.4,55,55.6])assert.equal(hits(x),0);
+  for(const x of [50,60])assert(hits(x)>0);
+ }
+ for(let i=1;i<route.length;i++){
+  const [x,z]=route[i-1],[xx,zz]=route[i],n=Math.ceil(Math.hypot(xx-x,zz-z)/.1);
+  for(let j=0;j<=n;j++)for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+   ray.set(new T.Vector3(x+(xx-x)*j/n+width*Math.cos(a),f.y+.4,z+(zz-z)*j/n+width*Math.sin(a)),down);
+   assert(Math.abs(ray.intersectObjects(sceneSlabs)[0]?.point.y-f.y)<1e-6);
+  }
+ }
+});
+
+test('the actual legacy C volume cuts across 5F and has no door or walkable floor implied by the projection',()=>{
+ const definition=script.match(/const legacyWingCBlock=box\(([^;]+)\);/)?.[1];
+ assert(definition);
+ const box=(w,h,d,m,x,y,z)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d));o.position.set(x,y,z);return o;};
+ const legacy=new Function('box','red','mainMass','return box('+definition+')')(box,null,null);
+ for(const y of [f.y-0.2,f.y+.22,f.y+1.2,f.y+2.15,f.top-.2]){
+  const segments=F.meshSectionXZ(legacy,y), points=segments.flat();
+  assert.equal(segments.length,8);
+  assert.deepEqual([0,1].map(i=>[Math.min(...points.map(p=>p[i])),Math.max(...points.map(p=>p[i]))]),[[10,22],[-14,20]]);
+  for(const [x,z] of [...F.roomCoreApproach5F,...ring(room.bounds),...ring(second.bounds)])assert(inside([x/3,z/3],ring([10,22,-14,20])));
+  ray.set(new T.Vector3(9.8,y,-1),new T.Vector3(1,0,0));
+  assert(Math.abs(ray.intersectObject(legacy)[0].point.x-10)<1e-6);
+ }
+ // The volume's only top surface, at Y=39, is not the Y=20 plan slab.
+ ray.set(new T.Vector3(16,41,3),down);
+ assert.equal(ray.intersectObject(legacy)[0].point.y,39);
+ assert.equal(F.meshSectionXZ(legacy,39.1).length,0);
 });

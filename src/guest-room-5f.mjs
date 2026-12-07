@@ -46,3 +46,7 @@ export const roomSecond5F={
  bathRoute:room5F.bathRoute.map(shiftPoint),
  furniture:room5F.furniture.map(f=>({...f,bounds:shiftBounds(f.bounds)}))
 };
+
+// Starts just outside the open north side of the schematic C core. This
+// is not an elevator car, a route through the legacy mass, or walk mode.
+export const roomCoreApproach5F=[[55,-16.65],[55,-18],[44,-18],[44,9.5],[43.6,11.6]];
