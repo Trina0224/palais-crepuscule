@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
+import {buildConnected5F} from '../src/connected-5f.mjs';
 import {buildElevatorCore,elevatorCore as e} from '../src/elevator-core.mjs';
 import {buildExteriorSection5F,section5F as s} from '../src/exterior-section-5f.mjs';
 
@@ -88,12 +89,19 @@ test('overlay gate rejects existing trial; excludes neither hidden solids nor pl
  room.visible=true;core.visible=true;
  assert.throws(gate,/blocks elevator shafts/);
 });
+test('v0.14.22 shared slice keeps both protected shaft interiors clear',()=>{
+ const joined=buildConnected5F(T,s,e,facade,levels,legacy,{box,mesh,mat});
+ assert.deepEqual(conflicts(solids(joined)),[]);
+ // Negative control: reinsert the 5F room slab across the protected region.
+ const blocked=conflicts([...solids(joined),...solids(build().room).filter(o=>o.role==='slab')]);
+ assert.deepEqual(blocked.map(o=>o.shaft),['C-L1','C-L2']);
+});
 test('Worker embeds exactly the tested renderer functions and data',async()=>{
  const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
  const envelope=worker.match(/return new Response\(("(?:[^"\\]|\\[\s\S])*")/);
  assert(envelope,'Worker envelope missing');
  const html=JSON.parse(envelope[1]);
- for(const renderer of [buildExteriorSection5F,buildElevatorCore])
+ for(const renderer of [buildExteriorSection5F,buildElevatorCore,buildConnected5F])
   assert(html.includes(renderer.toString()),'Worker renderer drift');
  assert(html.includes('const section5F='+JSON.stringify(s)+';'));
  assert(html.includes('const elevatorCore='+JSON.stringify(e)+';'));
