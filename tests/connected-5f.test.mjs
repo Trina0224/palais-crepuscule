@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
+import {makeWalk5F,walk5FConfig} from '../src/walk-5f.mjs';
 import {buildConnected5F} from '../src/connected-5f.mjs';
 const buf=await readFile(new URL('../worker.js',import.meta.url));
 const js=(await (await (await import('data:text/javascript;base64,'+buf.toString('base64'))).default.fetch()).text()).match(/<script type="module">([\s\S]*?)<\/script>/)[1];
@@ -19,7 +20,7 @@ const B=new Function('T',`
  ${region('/* BEGIN GENERATED ROOM DATA */','/* END GENERATED ROOM DATA */')}
  const trial=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,{box,mesh,mat});
  scene.updateMatrixWorld(true);trial.updateMatrixWorld(true);
- return {trial,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
+ return {trial,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
  `)(T);
 const {trial,section5F:s,eastFacade}=B;
 const [lift,rooms]=trial.children; const s0=B.elevatorCore;
@@ -101,4 +102,52 @@ test('retains nine original arches and does not cut the legacy exterior',()=>{
 test('rejects a lift cross-route moved into the vestibule',()=>{
  const e={...s0,hallTurn:-6.75};
  assert.throws(()=>B.buildConnected5F(T,s,e,eastFacade,B.levels,B.legacyWingCBlock,B.helpers),/no longer clears/);
+});
+const walk=()=>B.makeWalk5F(T,trial,s,s0,B.walk5FConfig);
+const move=(w,p,x,z,n=1)=>{for(let i=0;i<n;i++)p=w.step(p,x,z);return p;};
+test('embedded walking module and constants match sources',()=>{
+ assert.equal(B.makeWalk5F.toString(),makeWalk5F.toString());
+ assert.deepEqual(B.walk5FConfig,walk5FConfig);
+});
+test('player moves continuously from lobby through both guest room door openings',()=>{
+ const w=walk();
+ for(const room of s.rooms){
+  const p=move(w,w.spawn,0,.1,Math.round((room.door-w.spawn.z)*10));
+  assert(Math.abs(p.z-room.door)<.051);
+  const q=move(w,p,.12,0,45);assert(q.x>17&&w.allowed(q.x,q.z));
+  const back=move(w,q,-.12,0,45);assert(Math.abs(back.x-w.spawn.x)<1e-6);
+ }
+});
+test('jambs block next to each opening, and wall slides remain supported',()=>{
+ const w=walk();
+ for(const room of s.rooms){
+  const p={x:12.15,z:room.door-1};
+  assert(w.allowed(p.x,p.z));
+  const q=move(w,p,20,0,7);assert(q.x<=s.roomWest-s.partition/2-B.walk5FConfig.radius+1e-6);
+  const slide=move(w,q,.12,.12,2);assert(slide.z>q.z&&w.allowed(slide.x,slide.z));
+ }
+ const q=move(w,{x:11.1,z:-7.45},0,3,3);
+ assert(q.z<-.26+trial.userData.vestibuleEntry);
+});
+test('both elevator holes and all outer boundaries reject large movements',()=>{
+ const w=walk();
+ for(const h of s0.shafts){
+  const q=move(w,{x:h.center,z:s0.hallTurn},0,-100,5);
+  assert(q.z>=h.front+B.walk5FConfig.radius-1e-6);
+  assert(!w.allowed(h.center,h.front-.25));
+ }
+ for(const [a,b] of [[200,0],[-200,0],[0,200],[0,-200]]){
+  const q=move(w,w.spawn,a,b,30);assert(w.allowed(q.x,q.z));
+  assert(q.x>=s.west+B.walk5FConfig.radius&&q.x<=s.east-B.walk5FConfig.radius&&q.z>=s.north+B.walk5FConfig.radius&&q.z<=s.south-B.walk5FConfig.radius);
+ }
+});
+test('physical slab loss rejects the room without teleporting or trusting guide graphics',()=>{
+ const adjacent=slabs.find(o=>{const b=bounds(o);return b.min.z<=1&&b.max.z>=18;});assert(adjacent);
+ const original=adjacent.position.y;adjacent.position.y-=5;
+ try{const w=walk();assert(!w.allowed(18,s.rooms[0].door));assert(w.allowed(w.spawn.x,w.spawn.z));}
+ finally{adjacent.position.y=original;trial.updateMatrixWorld(true);}
+});
+test('invalid input cannot produce a bad pose',()=>{
+ const w=walk();assert.deepEqual(w.step(w.spawn,Infinity,NaN),w.spawn);
+ assert.deepEqual(w.step({x:999,z:999},0,0),w.spawn);
 });

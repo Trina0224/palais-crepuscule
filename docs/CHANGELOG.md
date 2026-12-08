@@ -1,4 +1,5 @@
 # Changelog
+- v0.15.0 candidate: opt-in first-person walking from the 5F lift lobby into both native-scale guest rooms. Uses physical slabs and tagged obstacles, prevents shaft and cutaway-edge drops, and restores the existing controls on exit. No lift, stair or exterior connection. See [validation](V0.15.0-VALIDATION.md).
 - v0.14.22 candidate: combine the native-scale 5F lift lobby and both guest-room entrances in one supported, clearance-tested slice; keep arches and legacy modes. Pending Cloudflare reconnection and production preview. See [validation](V0.14.22-VALIDATION.md).
 - Test integration: preserve the v0.14.21 unsafe-overlay fixture and separately verify zero shaft intrusion in the v0.14.22 shared slice. Worker bytes unchanged.
 - Added dependency-free shared-coordinate solid intersection tests for the two isolated specimens; reproduces both 5F shaft plugs and rejects direct overlay.
