@@ -13,7 +13,7 @@ export const section5F={
 
 // Dependencies are explicit for testability. The exact same renderer is
 // inlined by the sync script, with no runtime import or new network request.
-export function buildExteriorSection5F(T,s,eastFacade,legacyWingCBlock,{box,mesh,mat}){
+export function buildExteriorSection5F(T,s,eastFacade,legacyWingCBlock,{box,mesh,mat},joint=null){
  const g=new T.Group();g.name='5F legacy-scale cutaway';g.visible=false;
  const skin=mat(0xe8d8bb),wall=mat(0xd4a58d),floor=mat(0x625269),bed=mat(0x9b644a);
  const make=(parent,tag,x0,x1,y0,y1,z0,z1,m)=>{
@@ -21,7 +21,13 @@ export function buildExteriorSection5F(T,s,eastFacade,legacyWingCBlock,{box,mesh
   o.userData={pilot:tag};return o;
  };
  const part=(tag,x0,x1,z0,z1)=>make(g,tag,x0,x1,s.base,s.base+s.height,z0,z1,wall);
- make(g,'slab',s.west,s.east,s.base-.24,s.base,s.north,s.south,floor);
+ // In the combined slice, the core renderer owns its entire footprint.
+ const slab=(x0,x1,z0,z1)=>make(g,'slab',x0,x1,s.base-.24,s.base,z0,z1,floor);
+ if(joint){
+  const {west,east,north,south}=joint.footprint;
+  slab(s.west,s.east,s.north,north);slab(s.west,s.east,south,s.south);
+  slab(s.west,west,north,south);slab(east,s.east,north,south);
+ }else slab(s.west,s.east,s.north,s.south);
  for(const [z0,z1] of [[s.north,s.north+s.skin],[s.south-s.skin,s.south]])make(g,'side-shell',s.west,s.east-s.skin,s.base,s.base+1,z0,z1,skin);
  make(g,'west-cut',s.west,s.west+s.skin,s.base,s.base+.72,s.north+s.skin,s.south-s.skin,skin);
  const {min,max}=new T.Box3().setFromObject(legacyWingCBlock,true);
@@ -60,12 +66,19 @@ export function buildExteriorSection5F(T,s,eastFacade,legacyWingCBlock,{box,mesh
  }
  part('room separation',x+h,s.roomEast,s.rooms.at(-1).z1-h,s.rooms.at(-1).z1+h);
  const a=s.landing,gap=s.doorWidth/2;
- part('landing wall',a.x0,a.x1,a.z0-h,a.z0+h);
- part('landing wall',a.x1-h,a.x1+h,a.z0,a.z1);
+ const entry=joint?.entry??a.z0;
+ if(joint){
+  part('north vestibule jamb',a.x0,a.door-gap,entry-h,entry+h);
+  part('north vestibule jamb',a.door+gap,a.x1,entry-h,entry+h);
+  make(g,'north vestibule header',a.door-gap,a.door+gap,s.base+s.doorHeight,s.base+s.height,entry-h,entry+h,wall);
+ }else part('landing wall',a.x0,a.x1,a.z0-h,a.z0+h);
+ part('landing wall',a.x1-h,a.x1+h,entry,a.z1);
  part('landing wall',a.x0+h,a.door-gap,a.z1-h,a.z1+h);
  part('landing wall',a.door+gap,a.x1-h,a.z1-h,a.z1+h);
+ if(joint)make(g,'south vestibule header',a.door-gap,a.door+gap,s.base+s.doorHeight,s.base+s.height,a.z1-h,a.z1+h,wall);
  const guide=new T.MeshBasicMaterial({color:0x4cb6a4,transparent:true,opacity:.68,depthWrite:false});
- for(const path of s.routes)for(let i=1;i<path.length;i++){
+ const routes=joint?[[[a.door,joint.footprint.south],[a.door,s.routes[0][1][1]]],...s.routes.slice(1)]:s.routes;
+ for(const path of routes)for(let i=1;i<path.length;i++){
   const [ax,az]=path[i-1],[bx,bz]=path[i];
   const o=box(Math.hypot(bx-ax,bz-az),.012,s.routeWidth,guide,(ax+bx)/2,s.base+.034,(az+bz)/2,g);
   o.rotation.y=-Math.atan2(bz-az,bx-ax);o.userData={pilot:'route'};
