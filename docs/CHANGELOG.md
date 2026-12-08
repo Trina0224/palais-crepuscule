@@ -1,3 +1,9 @@
+# Independent overlay regression (v0.14.21)
+
+- Added dependency-free shared-coordinate solid intersection tests for the two isolated specimens; reproduces both 5F shaft plugs and rejects direct overlay.
+- Added thin-obstruction, boundary-contact and embedded Worker parity controls. No production geometry change.
+- Validation and execution limitations: see V0.14.21-OVERLAY-REGRESSION.md.
+
 # Changelog
 - v0.14.21: add a standalone C-wing elevator core at legacy 4–6F datums, with two aligned voids, flush thresholds and supported landing routes. Geometry trial only; exterior and walking unchanged. Cloudflare version 0cdfa128-6b18-4b4a-980b-c79f4651d7e7. See [validation](V0.14.21-VALIDATION.md).
 - v0.14.20: add an isolated 5F C-wing cutaway at the original exterior coordinates, with nine real sample arches and two supported room entrances. The original exterior and walking behavior are unchanged. Cloudflare version 953891fa-cb09-4398-aa79-0fc6269cff95. See [validation](V0.14.20-VALIDATION.md).
