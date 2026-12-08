@@ -5,6 +5,7 @@ import {section5F,buildExteriorSection5F} from '../src/exterior-section-5f.mjs';
 import {elevatorCore,buildElevatorCore} from '../src/elevator-core.mjs';
 import {vestibuleEntry5F,buildConnected5F} from '../src/connected-5f.mjs';
 import {walk5FConfig,makeWalk5F} from '../src/walk-5f.mjs';
+import {gardenStairStop,buildGardenStairStudy} from '../src/garden-stair-study.mjs';
 const path=new URL('../worker.js',import.meta.url);
 const source=await readFile(path,'utf8');
 const envelope=/^(export default \{fetch\(\)\{return new Response\()("(?:[^"\\]|\\[\s\S])*")([\s\S]*)$/;
@@ -13,7 +14,7 @@ if(!m)throw Error('Worker envelope not found');
 const html=JSON.parse(m[2]);
 const marker=/\/\* BEGIN GENERATED ROOM DATA \*\/[\s\S]*?\/\* END GENERATED ROOM DATA \*\//g;
 if([...html.matchAll(marker)].length!==1)throw Error('Expected one room data block');
-const result=html.replace(marker,()=>`/* BEGIN GENERATED ROOM DATA */\nconst room5F=${JSON.stringify(room5F)};\nconst roomSecond5F=${JSON.stringify(roomSecond5F)};\nconst roomCorridor5F=${JSON.stringify(roomCorridor5F)};\nconst roomCoreApproach5F=${JSON.stringify(roomCoreApproach5F)};
+const roomResult=html.replace(marker,()=>`/* BEGIN GENERATED ROOM DATA */\nconst room5F=${JSON.stringify(room5F)};\nconst roomSecond5F=${JSON.stringify(roomSecond5F)};\nconst roomCorridor5F=${JSON.stringify(roomCorridor5F)};\nconst roomCoreApproach5F=${JSON.stringify(roomCoreApproach5F)};
 const section5F=${JSON.stringify(section5F)};
 ${buildExteriorSection5F.toString()}
 const elevatorCore=${JSON.stringify(elevatorCore)};
@@ -23,6 +24,9 @@ ${buildConnected5F.toString()}
 const walk5FConfig=${JSON.stringify(walk5FConfig)};
 ${makeWalk5F.toString()}
 /* END GENERATED ROOM DATA */`);
+const gardenMarker=/\/\* BEGIN GENERATED GARDEN STUDY \*\/[\s\S]*?\/\* END GENERATED GARDEN STUDY \*\//g;
+if([...roomResult.matchAll(gardenMarker)].length!==1)throw Error('Expected one garden study block');
+const result=roomResult.replace(gardenMarker,()=>['/* BEGIN GENERATED GARDEN STUDY */','const gardenStairStop='+JSON.stringify(gardenStairStop)+';',buildGardenStairStudy.toString(),'/* END GENERATED GARDEN STUDY */'].join('\n'));
 if(process.argv.includes('--check')){
  if(result!==html)throw Error('Worker room data is stale; run node scripts/sync-room-data.mjs');
 }else if(result!==html)await writeFile(path,m[1]+JSON.stringify(result)+m[3]);
