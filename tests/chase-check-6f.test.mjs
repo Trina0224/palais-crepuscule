@@ -5,13 +5,14 @@ import {readFile} from 'node:fs/promises';
 import {checkChase6F,unionArea6F} from '../src/chase-check-6f.mjs';
 import {buildReceiving6F} from '../src/receiving-bay-6f.mjs';
 const w=(await import('data:text/javascript;base64,'+(await readFile(new URL('../worker.js',import.meta.url))).toString('base64'))).default;
+import {buildGuestEntry6F} from '../src/guest-entry-6f.mjs';
 const html=await w.fetch().text();
 const scene=new T.Scene();
 const ctx={roundRect(){},fill(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(){},clearRect(){},measureText(){return {width:100}}};
 const doc={createElement:()=>({getContext:()=>ctx})};
 const part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const B=new Function('T','scene','document',part('const mat=','function view(p,t)')+part('/* v0.14 schematic','const planToExterior=')+
- "return {floors,legacyWingCBlock,section5F,elevatorCore,levels,box,mat,bathStudy5F,checkChase6F,buildElevatorCore,buildReceiving6F,buildConnected5F,buildBathStudy5F,eastFacade,mesh};")(T,scene,doc);
+ "return {floors,legacyWingCBlock,section5F,elevatorCore,levels,box,mat,bathStudy5F,checkChase6F,buildElevatorCore,buildReceiving6F,buildGuestEntry6F,buildConnected5F,buildBathStudy5F,eastFacade,mesh};")(T,scene,doc);
 const terms=B.bathStudy5F.chase;
 const [f5,f6]=['5F','6F'].map(id=>B.floors.find(f=>f.id===id));
 const core=B.buildElevatorCore(T,B.elevatorCore,B.section5F,B.levels,B.legacyWingCBlock,{box:B.box,mat:B.mat});
@@ -124,4 +125,47 @@ test('actual receiving assembly has supported seam, clean 1.20 m path, intact sh
   assert(beams.some(a=>Math.abs(pb.max.y-a.min.y)<1e-6&&a.min.x<mid.x&&a.max.x>mid.x&&a.min.z<mid.z&&a.max.z>mid.z));
  }
  for(const b of beams)close(b.max.y,BBox(newSlabs[0]).min.y);
+});
+
+test('native guest branch is supported continuously and enters a real swept doorway beside the separate service path',()=>{
+ assert.equal(B.buildGuestEntry6F.toString(),buildGuestEntry6F.toString());
+ const spec=B.elevatorCore,native=B.buildElevatorCore(T,spec,B.section5F,B.levels,B.legacyWingCBlock,helpers);
+ const lower=buildLower(),receiving=B.buildReceiving6F(T,spec,B.section5F,B.bathStudy5F,native,lower);
+ const g=B.buildGuestEntry6F(T,spec,receiving),{root,bay}=receiving;
+ root.updateMatrixWorld(true);
+ assert(!g.visible&&!g.userData.walkable&&!g.userData.operable);
+ const story=native.children.find(o=>o.userData.floor==='6F');
+ const coreSlabs=gather(story,o=>o.userData.core==='slab'),baySlabs=gather(bay,o=>o.userData.receivingRole==='slab');
+ const all=[...coreSlabs,...baySlabs],{sweep,door,room,centerline,independentBranch}=g.userData;
+ const box=(u,v,a,b,lo=24.50,hi=26.65)=>new T.Box3(new T.Vector3(u,lo,a),new T.Vector3(v,hi,b));
+ const checkVolumes=(exclude=null)=>gather(root,o=>o!==exclude&&
+  (['jamb','header','room-wall','obstruction'].includes(o.userData.guestEntryRole)||
+   o.userData.receivingRole==='edge-guard'||
+   ['jamb','header','vestibule-return','rear-wall','shaft-edge','shaft-side-rail'].includes(o.userData.core))).map(BBox);
+ const clear=()=>sweep.every(([u,v,a,b])=>!checkVolumes().some(m=>overlap(m,box(u,v,a,b,24.55,26.65))));
+ assert(clear(),'full 1.20 m swept footprint has continuous headroom');
+ close(sweep[0][1]-sweep[0][0],1.2);close(sweep[1][3]-sweep[1][2],1.2);
+ assert(centerline[0][1]<spec.footprint.south&&centerline.at(-1)[0]>room.west);
+ assert(centerline.at(-1)[1]>room.north&&centerline.at(-1)[1]<room.south);
+ const coreGuide=gather(story,o=>o.userData.core==='route').map(BBox);
+ assert(coreGuide.some(m=>m.containsPoint(new T.Vector3(centerline[0][0],24.522,centerline[0][1]))));
+ for(const [u,v,a,b] of sweep)
+  for(let i=0;i<=24;i++)for(let j=0;j<=24;j++)close(hit(all,u+(v-u)*i/24,a+(b-a)*j/24),24.5);
+ for(const z of [.399,.401])for(const x of [11.55,12.15,12.75])close(hit(all,x,z),24.5);
+ assert.equal(hit(coreSlabs,14.1,2.1),undefined,'removing receiving floor leaves doorway unsupported');
+ const volume=box(...independentBranch), reserve=box(terms.west,terms.east,terms.north,terms.south);
+ for(const r of root.userData.sweep)assert(!overlap(box(...r),volume));
+ assert(sweep.every(r=>!overlap(box(...r),reserve)));
+ assert(!overlap(box(room.west,room.east,room.north,room.south),reserve));
+ for(const a of spec.shafts)assert.equal(hit(all,a.center,a.front-.3),undefined);
+ const q=B.checkChase6F(T,terms,f5,f6,native,B.legacyWingCBlock,3,[bay]);close(q.nativeSlab,.98);assert.equal(q.nativeRoute,0);
+ close(door.south-door.north,1.3);close(door.height,2.2);
+ const roomSolids=gather(g,o=>['jamb','header','room-wall','obstruction'].includes(o.userData.guestEntryRole));
+ const ray=(y,z,objects=roomSolids)=>new T.Raycaster(new T.Vector3(13.15,y,z),new T.Vector3(1,0,0),0,1.05).intersectObjects(objects,false)[0]?.object.userData.guestEntryRole;
+ for(const z of [1.46,1.50,2.10,2.70,2.74])for(const rise of [.08,1.1,2.19])assert.equal(ray(24.5+rise,z),undefined);
+ assert.equal(ray(25.55,1.40),'jamb');assert.equal(ray(25.55,2.8),'jamb');
+ assert.equal(ray(26.73,2.1),'header','actual lintel bounds opening');
+ const blocker=new T.Mesh(new T.BoxGeometry(.18,2.1,1.29));blocker.position.set(13.65,25.55,2.1);
+ blocker.userData.guestEntryRole='obstruction';g.add(blocker);root.updateMatrixWorld(true);
+ assert(!clear(),'closing opening with real mesh must fail');assert.equal(ray(25.55,2.1,[...roomSolids,blocker]),'obstruction');
 });
