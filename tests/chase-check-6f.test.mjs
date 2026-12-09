@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {checkChase6F,unionArea6F} from '../src/chase-check-6f.mjs';
 import {buildReceiving6F} from '../src/receiving-bay-6f.mjs';
 const w=(await import('data:text/javascript;base64,'+(await readFile(new URL('../worker.js',import.meta.url))).toString('base64'))).default;
+import {buildGuestFit6F} from '../src/guest-fit-6f.mjs';
 import {buildGuestEntry6F} from '../src/guest-entry-6f.mjs';
 const html=await w.fetch().text();
 const scene=new T.Scene();
@@ -12,7 +13,7 @@ const ctx={roundRect(){},fill(){},fillRect(){},beginPath(){},moveTo(){},lineTo()
 const doc={createElement:()=>({getContext:()=>ctx})};
 const part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const B=new Function('T','scene','document',part('const mat=','function view(p,t)')+part('/* v0.14 schematic','const planToExterior=')+
- "return {floors,legacyWingCBlock,section5F,elevatorCore,levels,box,mat,bathStudy5F,checkChase6F,buildElevatorCore,buildReceiving6F,buildGuestEntry6F,buildConnected5F,buildBathStudy5F,eastFacade,mesh};")(T,scene,doc);
+ "return {floors,legacyWingCBlock,section5F,elevatorCore,levels,box,mat,bathStudy5F,checkChase6F,buildElevatorCore,buildReceiving6F,buildGuestEntry6F,buildGuestFit6F,buildConnected5F,buildBathStudy5F,eastFacade,mesh};")(T,scene,doc);
 const terms=B.bathStudy5F.chase;
 const [f5,f6]=['5F','6F'].map(id=>B.floors.find(f=>f.id===id));
 const core=B.buildElevatorCore(T,B.elevatorCore,B.section5F,B.levels,B.legacyWingCBlock,{box:B.box,mat:B.mat});
@@ -168,4 +169,59 @@ test('native guest branch is supported continuously and enters a real swept door
  const blocker=new T.Mesh(new T.BoxGeometry(.18,2.1,1.29));blocker.position.set(13.65,25.55,2.1);
  blocker.userData.guestEntryRole='obstruction';g.add(blocker);root.updateMatrixWorld(true);
  assert(!clear(),'closing opening with real mesh must fail');assert.equal(ray(25.55,2.1,[...roomSolids,blocker]),'obstruction');
+});
+
+test('actual bed and sliding wardrobe preserve the complete guest entry, supported internal aisle and turning square',()=>{
+ assert.equal(B.buildGuestFit6F.toString(),buildGuestFit6F.toString());
+ const spec=B.elevatorCore,native=B.buildElevatorCore(T,spec,B.section5F,B.levels,B.legacyWingCBlock,helpers);
+ const receiving=B.buildReceiving6F(T,spec,B.section5F,B.bathStudy5F,native,buildLower()),{root,bay}=receiving;
+ const guest=B.buildGuestEntry6F(T,spec,receiving),{group,bed,wardrobe}=B.buildGuestFit6F(T,guest);
+ root.updateMatrixWorld(true);const y=guest.userData.datum,{aisle,turn,wardrobeAccess}=group.userData;
+ const axes=([u,v,a,b],lo=y,hi=y+2.15)=>new T.Box3(new T.Vector3(u,lo,a),new T.Vector3(v,hi,b));
+ const core=native.children.find(o=>o.userData.floor==='6F');
+ const coreSlabs=gather(core,o=>o.userData.core==='slab'), baySlabs=gather(bay,o=>o.userData.receivingRole==='slab');
+ const supports=[...coreSlabs,...baySlabs];
+ const dims=b=>b.getSize(new T.Vector3());
+ const actualBed=BBox(bed),actualWardrobe=BBox(wardrobe),shell=guest.userData.room;
+ close(dims(actualBed).x,1.73);close(dims(actualBed).z,2.09);
+ assert(gather(bed,m=>m.userData.guestFitRole==='solid').some(m=>
+  Math.abs(dims(BBox(m)).x-1.60)<1e-6&&Math.abs(dims(BBox(m)).z-2.00)<1e-6),'physical 1.60 × 2.00 mattress');
+ close(dims(actualWardrobe).x,.61);close(dims(actualWardrobe).z,1.55);close(dims(actualWardrobe).y,2.12);
+ close(turn[1]-turn[0],1.20);close(turn[3]-turn[2],1.20);close(aisle[1]-aisle[0],1.00);close(aisle[3]-aisle[2],2.72);
+ assert(aisle[0]-shell.west>.07&&actualBed.min.x-aisle[1]>.035);
+ assert(wardrobeAccess[1]<actualWardrobe.min.x&&wardrobeAccess[3]>wardrobeAccess[2]);
+ const walls=gather(root,o=>['jamb','header','room-wall'].includes(o.userData.guestEntryRole)||
+  ['jamb','header','vestibule-return','rear-wall','shaft-edge'].includes(o.userData.core)||o.userData.receivingRole==='edge-guard');
+ const furniture=gather(group,o=>o.userData.guestFitRole==='solid');
+ assert.equal(furniture.length,11,'all solid components are included in the sweeps');
+ for(const o of furniture){
+  const v=BBox(o);assert(v.min.x>shell.west&&v.max.x<shell.east&&v.min.z>shell.north&&v.max.z<shell.south);
+  assert(!walls.map(BBox).some(w=>overlap(v,w)));
+ }
+ assert(!overlap(actualBed,actualWardrobe));
+ const clear=(r)=>[...walls,...furniture].every(mesh=>!overlap(BBox(mesh),axes(r,y+.02,y+2.15)));
+ const zones=[...guest.userData.sweep,aisle,turn,wardrobeAccess];
+ assert(zones.every(clear));
+ const doorway=axes(guest.userData.sweep[1]);assert(overlap(doorway,axes(turn)));assert(overlap(axes(turn),axes(aisle)));
+ assert(overlap(doorway,axes(wardrobeAccess)));
+ // A real same-level box slab covers the whole interior of each rectangle.
+ // In addition, distributed downward rays check true Three.js intersections.
+ const deck=BBox(baySlabs[0]);for(const r of [aisle,turn,wardrobeAccess]){
+  const rBox=axes(r);assert(deck.min.x<rBox.min.x&&rBox.max.x<deck.max.x&&deck.min.z<rBox.min.z&&rBox.max.z<deck.max.z);
+  close(deck.max.y,y);
+ }
+ for(const [u,v,a,b] of zones)
+  for(let i=0;i<=20;i++)for(let j=0;j<=20;j++)close(hit(supports,u+(v-u)*i/20,a+(b-a)*j/20),y);
+ for(const v of [actualBed,actualWardrobe])
+  for(const x of [v.min.x,v.max.x])for(const z of [v.min.z,v.max.z])close(hit(supports,x,z),y);
+ assert.equal(hit(coreSlabs,14.1,2.1),undefined,'no false support from the missing bay');
+ const q=B.checkChase6F(T,terms,f5,f6,native,B.legacyWingCBlock,3,[bay]);
+ close(q.nativeSlab,.98);assert.equal(q.nativeRoute,0);
+ for(const shaft of spec.shafts)assert.equal(hit(supports,shaft.center,shaft.front-.3),undefined);
+ const service=root.userData.sweep.map(r=>axes(r)),chase=axes([terms.west,terms.east,terms.north,terms.south]);
+ for(const r of [aisle,turn,wardrobeAccess])assert(!service.some(v=>overlap(v,axes(r)))&&!overlap(chase,axes(r)));
+ for(const solid of furniture){const b=BBox(solid);assert(!service.some(v=>overlap(v,b))&&!overlap(chase,b));}
+ bed.position.x=-.12;root.updateMatrixWorld(true);assert(!clear(aisle),'shifted bed must obstruct actual aisle');assert(clear(turn));
+ bed.position.x=0;wardrobe.position.x=-1;root.updateMatrixWorld(true);
+ assert(!clear(turn)&&!clear(guest.userData.sweep[1]),'shifted wardrobe must obstruct turn and real threshold');
 });
