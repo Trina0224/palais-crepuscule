@@ -2,7 +2,8 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {checkChase6F} from '../src/chase-check-6f.mjs';
+import {checkChase6F,unionArea6F} from '../src/chase-check-6f.mjs';
+import {buildReceiving6F} from '../src/receiving-bay-6f.mjs';
 const w=(await import('data:text/javascript;base64,'+(await readFile(new URL('../worker.js',import.meta.url))).toString('base64'))).default;
 const html=await w.fetch().text();
 const scene=new T.Scene();
@@ -10,7 +11,7 @@ const ctx={roundRect(){},fill(){},fillRect(){},beginPath(){},moveTo(){},lineTo()
 const doc={createElement:()=>({getContext:()=>ctx})};
 const part=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 const B=new Function('T','scene','document',part('const mat=','function view(p,t)')+part('/* v0.14 schematic','const planToExterior=')+
- "return {floors,legacyWingCBlock,section5F,elevatorCore,levels,box,mat,bathStudy5F,checkChase6F,buildElevatorCore};")(T,scene,doc);
+ "return {floors,legacyWingCBlock,section5F,elevatorCore,levels,box,mat,bathStudy5F,checkChase6F,buildElevatorCore,buildReceiving6F,buildConnected5F,buildBathStudy5F,eastFacade,mesh};")(T,scene,doc);
 const terms=B.bathStudy5F.chase;
 const [f5,f6]=['5F','6F'].map(id=>B.floors.find(f=>f.id===id));
 const core=B.buildElevatorCore(T,B.elevatorCore,B.section5F,B.levels,B.legacyWingCBlock,{box:B.box,mat:B.mat});
@@ -50,4 +51,77 @@ test('independent controls detect inserted mapped beam, core and route only in t
   close(q.projectedSlab,before.projectedSlab);
   assert.equal(q.nativeSlab,0);
  }finally{beam.removeFromParent();column.removeFromParent();route.removeFromParent();}
+});
+const helpers={box:B.box,mesh:B.mesh,mat:B.mat};
+const buildLower=()=>B.buildConnected5F(T,B.section5F,B.elevatorCore,B.eastFacade,B.levels,B.legacyWingCBlock,helpers);
+const shelf=(a,b,role,z0=terms.north,z1=terms.south)=>{
+ const m=new T.Mesh(new T.BoxGeometry(b-a,.24,z1-z0));
+ m.position.set((a+b)/2,24.38,(z0+z1)/2);m.userData.receivingRole=role;return m;
+};
+const reg=()=>{const g=new T.Group();g.userData={native6F:'receiving',datum:24.5};return g;};
+const read=(foot,attachments)=>B.checkChase6F(T,foot,f5,f6,core,B.legacyWingCBlock,3,attachments);
+test('coincident actual half slabs count once and disjoint actual halves fully cover 0.98 m²',()=>{
+ const x=(terms.west+terms.east)/2,a=reg(),b=reg();
+ a.add(shelf(terms.west,x,'slab'),shelf(terms.west,x,'slab'));
+ close(read(terms,[a]).nativeSlab,.49);
+ b.add(shelf(x,terms.east,'slab'));
+ close(read(terms,[a,b]).nativeSlab,.98);
+ const A=[[0,0],[2,0],[0,2]],C=[[0,0],[2,0],[2,2]];
+ close(unionArea6F([A,C]),3);
+});
+test('same-level sibling slab and route register once; overlay and wrong datum are excluded',()=>{
+ const x=(terms.west+terms.east)/2,a=reg(),b=reg(),overlay=new T.Group();
+ a.add(shelf(terms.west,x,'slab'),shelf(terms.west,x,'route'),shelf(x,terms.east,'guide'));
+ b.userData.datum=20;b.add(shelf(x,terms.east,'slab'),shelf(x,terms.east,'route'));
+ overlay.add(shelf(x,terms.east,'slab'));
+ const joined=new T.Group();joined.add(core,a,b,overlay);joined.updateMatrixWorld(true);
+ const q=read(terms,[a,a,b,overlay]);
+ close(q.nativeSlab,.49);assert.equal(q.nativeRoute,1);
+ close(read(terms,[]).nativeSlab,0);
+});
+const BBox=m=>new T.Box3().setFromObject(m,true);
+const gather=(g,f)=>{const a=[];g.traverse(o=>{if(o.isMesh&&f(o))a.push(o);});return a;};
+const hit=(a,x,z)=>{const ray=new T.Raycaster(new T.Vector3(x,24.75,z),new T.Vector3(0,-1,0),0,.6);return ray.intersectObjects(a,false)[0]?.point.y;};
+const overlap=(a,b)=>['x','y','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>1e-6);
+test('actual receiving assembly has supported seam, clean 1.20 m path, intact shaft voids and solid reservation',()=>{
+ assert.equal(B.buildReceiving6F.toString(),buildReceiving6F.toString());
+ const lower=buildLower(),native=B.buildElevatorCore(T,B.elevatorCore,B.section5F,B.levels,B.legacyWingCBlock,helpers);
+ const {root,bay}=B.buildReceiving6F(T,B.elevatorCore,B.section5F,B.bathStudy5F,native,lower);root.updateMatrixWorld(true);
+ assert.equal(root.visible,false);assert.equal(root.userData.walkable,false);assert.equal(root.userData.operable,false);
+ const r=o=>o.userData.receivingRole, n=native.children.find(o=>o.userData.floor==='6F');
+ const oldSlabs=gather(n,o=>o.userData.core==='slab'),newSlabs=gather(bay,o=>r(o)==='slab'),all=[...oldSlabs,...newSlabs];assert.equal(newSlabs.length,1);
+ close(BBox(newSlabs[0]).min.z,B.elevatorCore.footprint.south);
+ for(const y of oldSlabs){assert(!overlap(BBox(y),BBox(newSlabs[0])));}
+ const span=root.userData.sweep;
+ close(span[0][1]-span[0][0],1.2);close(span[1][3]-span[1][2],1.2);close(span[2][1]-span[2][0],1.2);
+ const seams=[B.elevatorCore.footprint.south-.001,B.elevatorCore.footprint.south+.001];
+ for(const z of seams)for(const x of [11.55,12.15,12.75])close(hit(all,x,z),24.5);
+ assert.equal(hit(oldSlabs,12.15,5),undefined,'removed design must be unsupported');
+ const headroom=()=>gather(root,o=>(r(o)==='edge-guard'||r(o)==='obstruction'||['jamb','header','vestibule-return','rear-wall','shaft-edge'].includes(o.userData.core))).map(BBox);
+ for(const [x0,x1,z0,z1] of span){
+  assert(!headroom().some(b=>overlap(b,new T.Box3(new T.Vector3(x0,24.55,z0),new T.Vector3(x1,26.6,z1)))));
+  for(let i=0;i<=16;i++)for(let j=0;j<=16;j++)close(hit(all,x0+(x1-x0)*i/16,z0+(z1-z0)*j/16),24.5);
+ }
+ for(const a of B.elevatorCore.shafts)assert.equal(hit(all,a.center,a.front-.3),undefined);
+ const q=B.checkChase6F(T,terms,f5,f6,native,B.legacyWingCBlock,3,[bay,bay]);close(q.nativeSlab,.98);assert.equal(q.nativeRoute,0);
+ const near={west:11.8,east:12.5,north:1,south:2};
+ const q2=B.checkChase6F(T,near,f5,f6,native,B.legacyWingCBlock,3,[bay,bay]);assert.equal(q2.nativeRoute,1);
+ const blocker=new T.Mesh(new T.BoxGeometry(.3,.4,.4));blocker.position.set(12.15,25,2.2);blocker.userData.receivingRole='obstruction';bay.add(blocker);
+ const b=span[0];assert(headroom().some(ob=>overlap(ob,new T.Box3(new T.Vector3(b[0],24.55,b[2]),new T.Vector3(b[1],26.6,b[3])))));blocker.removeFromParent();
+ const bathBase=buildLower(),bath=B.buildBathStudy5F(T,B.section5F,B.bathStudy5F,bathBase);bath.updateMatrixWorld(true);
+ const supports=gather(lower,o=>(o.userData.core??o.userData.pilot)==='slab');
+ const extra=gather(bath,o=>!/slab|floor|route|sill|guide|envelope|interface/.test(o.userData.bathRole??o.userData.pilot??o.userData.core??'')).map(BBox);
+ const usedPaths=gather(bathBase,o=>o.userData.pilot==='route').concat(gather(bath,o=>/guide|turn envelope/.test(o.userData.bathRole??''))).map(BBox);
+ const posts=gather(bay,o=>r(o)==='bearing-post'),beams=gather(bay,o=>r(o)==='bearing-beam').map(BBox);assert.equal(posts.length,4);
+ for(const m of posts){
+  const pb=BBox(m), ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0),0,.3);
+  for(const x of [pb.min.x,pb.max.x])for(const z of [pb.min.z,pb.max.z]){
+   ray.ray.origin.set(x,20.15,z);close(ray.intersectObjects(supports,false)[0]?.point.y,20);
+  }
+  assert(!extra.some(a=>overlap(a,pb)),'bearing interferes with 5F partition, bed or chase');
+  assert(!usedPaths.some(a=>overlap(a,pb)),'bearing intrudes in existing 5F circulation');
+  const mid=pb.getCenter(new T.Vector3());
+  assert(beams.some(a=>Math.abs(pb.max.y-a.min.y)<1e-6&&a.min.x<mid.x&&a.max.x>mid.x&&a.min.z<mid.z&&a.max.z>mid.z));
+ }
+ for(const b of beams)close(b.max.y,BBox(newSlabs[0]).min.y);
 });
