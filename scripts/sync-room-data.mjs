@@ -6,6 +6,7 @@ import {elevatorCore,buildElevatorCore} from '../src/elevator-core.mjs';
 import {vestibuleEntry5F,buildConnected5F} from '../src/connected-5f.mjs';
 import {walk5FConfig,makeWalk5F} from '../src/walk-5f.mjs';
 import {gardenStairStop,buildGardenStairStudy} from '../src/garden-stair-study.mjs';
+import {bathStudy5F,buildBathStudy5F} from '../src/bath-study-5f.mjs';
 const path=new URL('../worker.js',import.meta.url);
 const source=await readFile(path,'utf8');
 const envelope=/^(export default \{fetch\(\)\{return new Response\()("(?:[^"\\]|\\[\s\S])*")([\s\S]*)$/;
@@ -23,6 +24,8 @@ const vestibuleEntry5F=${JSON.stringify(vestibuleEntry5F)};
 ${buildConnected5F.toString()}
 const walk5FConfig=${JSON.stringify(walk5FConfig)};
 ${makeWalk5F.toString()}
+const bathStudy5F=${JSON.stringify(bathStudy5F)};
+${buildBathStudy5F.toString()}
 /* END GENERATED ROOM DATA */`);
 const gardenMarker=/\/\* BEGIN GENERATED GARDEN STUDY \*\/[\s\S]*?\/\* END GENERATED GARDEN STUDY \*\//g;
 if([...roomResult.matchAll(gardenMarker)].length!==1)throw Error('Expected one garden study block');
