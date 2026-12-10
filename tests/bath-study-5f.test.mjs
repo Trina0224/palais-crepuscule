@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
 import {makeWalk5F,walk5FConfig} from '../src/walk-5f.mjs';
+import {buildRoomFitC02} from '../src/room-fit-c02-5f.mjs';
 import {buildBathC02} from '../src/bath-c02-5f.mjs';
 import {bathStudy5F,buildBathStudy5F} from '../src/bath-study-5f.mjs';
 const buf=await readFile(new URL('../worker.js',import.meta.url));
@@ -21,7 +22,7 @@ const B=new Function('T',`
  ${region('/* BEGIN GENERATED ROOM DATA */','/* END GENERATED ROOM DATA */')}
  const trial=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,{box,mesh,mat});
  scene.updateMatrixWorld(true);trial.updateMatrixWorld(true);
- return {trial,bathStudy5F,buildBathStudy5F,buildBathC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
+ return {trial,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
  `)(T);
 const {trial,section5F:s,eastFacade}=B;
 
@@ -122,4 +123,53 @@ test('isolated C-02 path through both actual doors reaches supported turning and
  assert.equal(study.userData.room,'5F-C-01');
  assert(!gather(trial,o=>!!o.userData.bathC02).length);
  assert(B.makeWalk5F(T,trial,s,B.elevatorCore,walk5FConfig).allowed(17.5,room.door));
+});
+
+test('furnished C-02 is reachable at both bedsides and keeps all prior verified bath/support envelopes',()=>{
+ assert.equal(B.buildRoomFitC02.toString(),buildRoomFitC02.toString());
+ const isolated=makeBase(),bath=B.buildBathC02(T,s,isolated);
+ const priorBath=gather(bath,o=>!!o.userData.bathC02).map(o=>({role:o.userData.bathC02,mesh:o,before:box(o)}));
+ const f=B.buildRoomFitC02(T,s,bath);bath.updateMatrixWorld(true);
+ const {sweeps,usage}=f.userData;const [northIn,northAisle,westBed,foot,eastBed]=sweeps;
+ assert(!bath.visible&&!f.userData.walkable&&!bath.userData.walkable&&!bath.userData.operable);
+ assert.equal(gather(isolated,o=>o.userData.pilot==='furnishing').length,1,'private fit replaces only C-02 placeholder');
+ assert.equal(gather(trial,o=>o.userData.pilot==='furnishing').length,2,'normal walk keeps existing original models');
+ assert(!gather(trial,o=>!!o.userData.roomFitC02).length);
+ for(const o of priorBath)assert.deepEqual(box(o.mesh),o.before,o.role+' changed unexpectedly');
+ const solids=gather(f,o=>o.userData.roomFitC02==='solid'),beds=f.children.find(o=>o.name==='king bed');
+ assert.equal(solids.length,16);assert(beds);
+ assert(gather(beds,o=>true).some(m=>{
+  const z=box(m).getSize(new T.Vector3());return Math.abs(z.x-1.8)<1e-5&&Math.abs(z.z-2.0)<1e-5;
+ }));
+ const bT=box(beds);assert(bT.min.x>westBed[1]&&bT.max.x<eastBed[0]&&bT.min.z>foot[3]);
+ const closets=f.children.find(o=>o.name==='sliding wardrobe'), closet=box(closets).getSize(new T.Vector3());
+ close(closet.x,2.05);close(closet.y,2.128);close(closet.z,.58);
+ const setup=f.children.filter(o=>o.isGroup).map(o=>box(o));
+ assert(setup.every((p,i)=>setup.every((q,j)=>i===j||!contains(p,q))));
+ const {sweep,turn,showerApproach,showerUse,toiletFront,vanityFront,reserve}=bath.userData;
+ const saved=[...sweep,turn,showerApproach,showerUse,toiletFront,vanityFront];
+ const support=gather(isolated,o=>(o.userData.core??o.userData.pilot)==='slab');
+ const fixed=gather(bath,o=>!!(o.userData.bathC02??o.userData.pilot??o.userData.core)&&
+  !/route|use area|finish|slab|floor|sill|interface/.test(o.userData.bathC02??o.userData.pilot??o.userData.core));
+ const blockers=r=>[...fixed,...solids].filter(o=>contains(rectBox(r),box(o)));
+ for(const p of solids){
+  const b=box(p);
+  assert(b.min.x>=13.74&&b.max.x<21.65&&b.min.z>9.49&&b.max.z<19.26);
+  assert(!fixed.some(o=>contains(b,box(o))),'new furniture crosses existing bath or room shell');
+  assert(!contains(b,rectBox(reserve)),'new furniture intrudes on sealed reserve');
+  for(const x of [b.min.x,b.max.x])for(const z of [b.min.z,b.max.z])close(hits(support,x,y+.25,z,0,-1,.4)[0]?.point.y,y);
+ }
+ for(const r of [...sweeps,...Object.values(usage),...saved]){
+  assert.equal(blockers(r).length,0);
+  for(let i=0;i<=16;i++)for(let j=0;j<=16;j++)
+   close(hits(support,r[0]+(r[1]-r[0])*i/16,y+.25,r[2]+(r[3]-r[2])*j/16,0,-1,.4)[0]?.point.y,y);
+ }
+ for(const [i,r] of sweeps.entries())close([1,3].includes(i)?r[3]-r[2]:r[1]-r[0],1.20);
+ const meet=(a,b)=>contains(rectBox(a),rectBox(b));
+ assert(meet(northIn,sweep[0])&&meet(northAisle,northIn)&&Object.values(usage).every(u=>meet(u,northAisle)));
+ assert(meet(westBed,sweep[1])&&meet(westBed,foot)&&meet(foot,eastBed));
+ beds.position.x=-.40;bath.updateMatrixWorld(true);assert(blockers(westBed).length>0,'displaced bed must block west aisle');
+ beds.position.x=0;closets.position.z=.30;bath.updateMatrixWorld(true);assert(blockers(northAisle).length>0,'displaced wardrobe must block entry');
+ const sealedMesh=priorBath.find(o=>o.role==='sealed reserve').mesh,x=box(sealedMesh);
+ close(hits(support,(x.min.x+x.max.x)/2,y+.25,(x.min.z+x.max.z)/2,0,-1,.4)[0]?.point.y,y);
 });
