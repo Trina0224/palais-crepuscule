@@ -4,6 +4,7 @@ import {room5F,roomSecond5F,roomCorridor5F,roomCoreApproach5F} from '../src/gues
 import {section5F,buildExteriorSection5F} from '../src/exterior-section-5f.mjs';
 import {elevatorCore,buildElevatorCore} from '../src/elevator-core.mjs';
 import {vestibuleEntry5F,buildConnected5F} from '../src/connected-5f.mjs';
+import {makeWalkC02} from '../src/walk-c02-5f.mjs';
 import {walk5FConfig,makeWalk5F} from '../src/walk-5f.mjs';
 import {gardenStairStop,buildGardenStairStudy} from '../src/garden-stair-study.mjs';
 import {buildRoomFitC02} from '../src/room-fit-c02-5f.mjs';
@@ -30,6 +31,7 @@ const vestibuleEntry5F=${JSON.stringify(vestibuleEntry5F)};
 ${buildConnected5F.toString()}
 const walk5FConfig=${JSON.stringify(walk5FConfig)};
 ${makeWalk5F.toString()}
+${makeWalkC02.toString()}
 const bathStudy5F=${JSON.stringify(bathStudy5F)};
 ${buildBathStudy5F.toString()}
 ${buildBathC02.toString()}

@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
 import {makeWalk5F,walk5FConfig} from '../src/walk-5f.mjs';
+import {makeWalkC02} from '../src/walk-c02-5f.mjs';
 import {buildRoomFitC02} from '../src/room-fit-c02-5f.mjs';
 import {buildBathC02} from '../src/bath-c02-5f.mjs';
 import {bathStudy5F,buildBathStudy5F} from '../src/bath-study-5f.mjs';
@@ -22,7 +23,7 @@ const B=new Function('T',`
  ${region('/* BEGIN GENERATED ROOM DATA */','/* END GENERATED ROOM DATA */')}
  const trial=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,{box,mesh,mat});
  scene.updateMatrixWorld(true);trial.updateMatrixWorld(true);
- return {trial,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
+ return {trial,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
  `)(T);
 const {trial,section5F:s,eastFacade}=B;
 
@@ -172,4 +173,52 @@ test('furnished C-02 is reachable at both bedsides and keeps all prior verified 
  beds.position.x=0;closets.position.z=.30;bath.updateMatrixWorld(true);assert(blockers(northAisle).length>0,'displaced wardrobe must block entry');
  const sealedMesh=priorBath.find(o=>o.role==='sealed reserve').mesh,x=box(sealedMesh);
  close(hits(support,(x.min.x+x.max.x)/2,y+.25,(x.min.z+x.max.z)/2,0,-1,.4)[0]?.point.y,y);
+});
+
+const makeWalkBath=()=>{
+ const instance=makeBase(),bath=B.buildBathC02(T,s,instance);
+ const furnishings=B.buildRoomFitC02(T,s,bath);
+ return {instance,bath,furnishings,build:()=>B.makeWalkC02(T,bath,s,walk5FConfig)};
+};
+function travel(world,p,...waypoints){
+ for(const [x,z] of waypoints){
+  const n=Math.max(1,Math.ceil(Math.hypot(x-p.x,z-p.z)/.17)),dx=(x-p.x)/n,dz=(z-p.z)/n;
+  for(let i=0;i<n;i++){p=world.step(p,dx,dz);assert(world.allowed(p.x,p.z));}
+  close(p.x,x);close(p.z,z);
+ }
+ return p;
+}
+test('actual rendered C-02 walk travels through both doors, both bedside aisles and back',()=>{
+ assert.equal(B.makeWalkC02.toString(),makeWalkC02.toString());
+ const setup=makeWalkBath(),world=setup.build();
+ assert.equal(walk5FConfig.radius,.26);
+ let p=travel(world,world.spawn,[17.22,12.25],[17.22,14.90],[15.36,14.90],[15.36,18.30],[15.36,14.90],[17.22,14.90]);
+ p=travel(world,p,[17.22,18.4],[17.22,16.21],[20.83,16.21],[20.83,18.40],[20.83,16.21],[17.22,16.21],[17.22,12.25],[12.15,12.25]);
+ close(p.x,12.15);close(p.z,12.25);
+ assert(!world.allowed(14.12,18.35),'sealed reserve is physically blocked');
+ assert(!world.allowed(19.10,17.8),'cannot walk through bed');
+ assert(!world.allowed(17.8,9.55)&&!world.allowed(21.47,17.4)&&!world.allowed(18.1,19.20),'room shell/virtual edge boundaries');
+ assert(!world.allowed(12.15,10.75)&&!world.allowed(12.15,15),'corridor is only the verified C-02 doorway stub');
+ for(const a of B.elevatorCore.shafts)assert(!world.allowed(a.center,a.front-1),'shaft never enterable');
+ assert(B.makeWalk5F(T,trial,s,B.elevatorCore,walk5FConfig).allowed(17.5,2.75),'original walking mode still serves C-01');
+});
+test('the physical bath plug and displaced new bed stop real movement, overlays do not count',()=>{
+ const a=makeWalkBath(),start=[17.22,12.25],junction=[17.22,14.90];
+ const probe=new T.Mesh(new T.BoxGeometry(.18,2.18,1.30));probe.position.set(16.35,y+1.09,14.90);
+ probe.userData.bathC02='guest route';a.bath.add(probe);
+ let world=a.build();travel(world,world.spawn,start,junction,[15.36,14.90]);
+ probe.userData.bathC02='wall';world=a.build();
+ let p=travel(world,world.spawn,start,junction);p=world.step(p,-2.55,0);
+ assert(p.x>=16.7&&p.x<17.22&&!world.allowed(16.34,14.90),'true plug must stop the square body outside the opening');
+ probe.removeFromParent();const bed=a.furnishings.children.find(o=>o.name==='king bed');
+ bed.position.x=-1.12;world=a.build();p=travel(world,world.spawn,start,junction);
+ p=world.step(p,0,3);assert(p.z<16.70&&!world.allowed(17.22,17.6),'displaced bed must block walking, not only a guide');
+});
+test('no real same-level room slab refuses to start, even under a fake floor or a raised slab',()=>{
+ const a=makeWalkBath();gather(a.instance,o=>o.userData.pilot==='slab').forEach(o=>o.removeFromParent());
+ const fake=new T.Mesh(new T.BoxGeometry(15,.24,15));
+ fake.position.set(17,y-.12,14);fake.userData.bathC02='finish';a.bath.add(fake);
+ assert.throws(a.build,/real slab support/);
+ fake.userData.pilot='slab';fake.position.y+=.25;assert.throws(a.build,/real slab support/);
+ fake.position.y-=.25;fake.rotation.y=.2;assert.throws(a.build,/real slab support/);
 });
