@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
 import {makeWalk5F,walk5FConfig} from '../src/walk-5f.mjs';
+import {makeLobbyC01} from '../src/lobby-c01-5f.mjs';
 import {makeWalkC02} from '../src/walk-c02-5f.mjs';
 import {buildRoomFitC02} from '../src/room-fit-c02-5f.mjs';
 import {buildBathC02} from '../src/bath-c02-5f.mjs';
@@ -23,7 +24,7 @@ const B=new Function('T',`
  ${region('/* BEGIN GENERATED ROOM DATA */','/* END GENERATED ROOM DATA */')}
  const trial=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,{box,mesh,mat});
  scene.updateMatrixWorld(true);trial.updateMatrixWorld(true);
- return {trial,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
+ return {trial,makeLobbyC01,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
  `)(T);
 const {trial,section5F:s,eastFacade}=B;
 
@@ -272,4 +273,53 @@ test('held forward and return directions stop aligned rather than overshooting t
  p=advance(p,3,0);assert(p.x>18&&world.allowed(p.x,p.z),'natural forward stop allows the left turn');
  p=advance(p,-3,0);assert(p.x>=11.81-1e-5&&p.x<=11.90,'room-to-corridor hold remains within return strip');
  p=advance(p,0,-3);assert(p.z<-7.50&&world.allowed(p.x,p.z),'can return without micro-alignment');
+});
+
+test('actual C-01 doorway has continuous full support, 2.10m headroom and aligned natural stop/return',()=>{
+ assert.equal(B.makeLobbyC01.toString(),makeLobbyC01.toString());
+ const g=B.buildBathStudy5F(T,s,opts,makeBase()),c=B.elevatorCore;
+ const world=B.makeLobbyC01(T,g,s,c,walk5FConfig);
+ const {supportSweep}=world;
+ assert.deepEqual(world.spawn,{x:12.15,z:-7.45});
+ const slabs=gather(g,o=>(o.userData.core??o.userData.pilot)==='slab');
+ assert.equal(slabs.length,9);
+ const b=slabs.map(box);
+ close(b.reduce((a,r)=>a+(r.max.x-r.min.x)*(r.max.z-r.min.z),0),391.20);
+ for(const [k,[x0,x1,z0,z1]] of supportSweep.entries()){
+  close(k===0?x1-x0:z1-z0,1.20);
+  for(let i=0;i<=110;i++)for(let j=0;j<=12;j++)
+   close(hits(slabs,x0+(x1-x0)*i/110,y+.25,z0+(z1-z0)*j/12,0,-1,.4)[0]?.point.y,y);
+ }
+ const facade=gather(g,o=>['room partition','door header'].includes(o.userData.pilot));
+ for(const zz of [2.15,2.75,3.35]){
+  assert.equal(hits(facade,13.40,22.10,zz,1,0,.5).length,0);
+  assert(hits(facade,13.40,22.30,zz,1,0,.5).length>0);
+ }
+ for(const zz of [1.90,3.60])assert(hits(facade,13.40,21.0,zz,1,0,.5).length>0);
+ const sustained=(p,dx,dz)=>{for(let i=0;i<12;i++)p=world.step(p,dx,dz);return p;};
+ let p=sustained(world.spawn,0,3);assert(p.z>=3.02&&p.z<=3.09+1e-5);
+ p=sustained(p,3,0);assert(p.x>=16.48&&p.x<=16.64&&world.allowed(p.x,p.z));
+ p=sustained(p,-3,0);assert(p.x>=11.81-1e-5&&p.x<=11.90);
+ p=sustained(p,0,-3);assert(p.z<=-7.54&&p.z>=-7.64-1e-5);
+ assert(c.shafts.every(q=>p.z-q.front>2&&!world.allowed(q.center,q.front-.25)));
+ assert(!world.allowed(15.12,5.95)&&!world.allowed(17.22,12.25),'bath and C-02 remain outside this walk');
+});
+
+test('C-01 walk fails closed for a door plug, missing threshold support, shaft fill, duplicated wall or missing head',()=>{
+ const g=B.buildBathStudy5F(T,s,opts,makeBase()),c=B.elevatorCore,build=()=>B.makeLobbyC01(T,g,s,c,walk5FConfig);
+ const bad=new T.Mesh(new T.BoxGeometry(.15,2.15,.05));
+ bad.position.set(s.roomWest,y+1.075,2.75);g.add(bad);
+ assert.throws(build,/support and clearance/);
+ bad.userData.bathRole='room to bath guide';assert.doesNotThrow(build);bad.removeFromParent();
+ const slabs=gather(g,o=>(o.userData.core??o.userData.pilot)==='slab');
+ const same=slabs[0].clone();slabs[0].parent.add(same);assert.throws(build,/disjoint native slab/);same.removeFromParent();
+ const under=slabs.find(o=>box(o).containsPoint(new T.Vector3(15,y-.12,2.75)));
+ const orig=under.position.y;under.position.y+=.24;assert.throws(build,/slab union|full 1.20m/);under.position.y=orig;
+ const fill=new T.Mesh(new T.BoxGeometry(.25,.24,.25));
+ fill.userData.core='slab';fill.position.set(c.shafts[0].center,y-.12,c.shafts[0].front-.4);
+ under.parent.add(fill);under.removeFromParent();assert.throws(build,/shaft protection/);fill.parent.add(under);fill.removeFromParent();
+ const wall=gather(g,o=>o.userData.pilot==='room separation').find(o=>Math.abs(o.position.z-s.rooms[1].z0)<1e-6);
+ const duplicate=wall.clone();wall.parent.add(duplicate);assert.throws(build,/shared room wall/);duplicate.removeFromParent();
+ const head=gather(g,o=>o.userData.pilot==='door header').find(o=>Math.abs(o.position.z-2.75)<1e-6);
+ head.removeFromParent();assert.throws(build,/doorway and jambs/);
 });
