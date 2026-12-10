@@ -222,3 +222,54 @@ test('no real same-level room slab refuses to start, even under a fake floor or 
  fake.userData.pilot='slab';fake.position.y+=.25;assert.throws(a.build,/real slab support/);
  fake.position.y-=.25;fake.rotation.y=.2;assert.throws(a.build,/real slab support/);
 });
+
+test('single native 5F C-02 stage connects the original lobby to the furnished room and reverses without shaft access',()=>{
+ const a=makeWalkBath(),c=B.elevatorCore,r=s.rooms[1],world=B.makeWalkC02(T,a.bath,s,walk5FConfig,c);
+ a.bath.updateMatrixWorld(true);
+ assert.equal(a.bath.children.filter(o=>o===a.instance).length,1);
+ const slabs=gather(a.bath,o=>(o.userData.core??o.userData.pilot)==='slab');
+ assert.equal(slabs.length,9);
+ const boxes=slabs.map(box);
+ assert(!boxes.some((a,i)=>boxes.slice(i+1).some(b=>['x','z'].every(k=>Math.min(a.max[k],b.max[k])-Math.max(a.min[k],b.min[k])>1e-5))),'slab union has only disjoint authored pieces (mesh seam tolerance 10 µm)');
+ const area=boxes.reduce((q,b)=>q+(b.max.x-b.min.x)*(b.max.z-b.min.z),0);close(area,391.2);
+ const boundaries=[-7.90,12.85];
+ for(let i=0;i<=320;i++)for(let j=0;j<=12;j++)
+  close(hits(slabs,11.55+1.2*j/12,y+.25,boundaries[0]+(boundaries[1]-boundaries[0])*i/320,0,-1,.4)[0]?.point.y,y);
+ for(const shaft of c.shafts)for(const x of [shaft.west+.05,shaft.center,shaft.east-.05])for(const z of [shaft.north+.05,shaft.front-.15]){
+  assert.equal(hits(slabs,x,y+.25,z,0,-1,.4).length,0);assert(!world.allowed(x,z));
+ }
+ assert.deepEqual(world.spawn,{x:12.15,z:-7.45});
+ let reverse=world.step(world.spawn,0,-3);assert(reverse.z>=-7.64-1e-5);
+ assert(reverse.z-c.shafts[0].front>2);
+ let p=travel(world,world.spawn,[12.15,-6.55],[12.15,-2.6],[12.15,.40],[12.15,r.door],[17.22,r.door],[17.22,14.90],[15.36,14.90],[17.22,14.90],[17.22,r.door],[12.15,r.door],[12.15,-7.45]);
+ close(p.x,12.15);close(p.z,-7.45);
+ assert(!world.allowed(13.6,2.75),'does not open C-01 from shared corridor in C-02-only mode');
+ const independent=a.build();assert.deepEqual(independent.spawn,{x:12.15,z:12.25});assert(!independent.allowed(12.15,0));
+ const old=B.makeWalk5F(T,trial,s,c,walk5FConfig);assert(old.allowed(16,2.75)&&old.allowed(16,12.25));
+});
+
+test('lobby guard rejects a duplicate slab, inserted shaft plug, shared-wall overlay and true support removal',()=>{
+ const a=makeWalkBath(),c=B.elevatorCore,make=()=>B.makeWalkC02(T,a.bath,s,walk5FConfig,c);
+ const slabs=gather(a.bath,o=>(o.userData.core??o.userData.pilot)==='slab');
+ const duplicate=slabs[0].clone();slabs[0].parent.add(duplicate);assert.throws(make,/disjoint slab union/);duplicate.removeFromParent();
+ const fill=new T.Mesh(new T.BoxGeometry(.30,.24,.30));fill.userData.core='slab';
+ fill.position.set(c.shafts[0].center,y-.12,c.shafts[0].front-.40);a.bath.add(fill);
+ assert.throws(make,/shaft protection lost/);fill.removeFromParent();
+ const party=gather(a.bath,o=>o.userData.pilot==='room separation').find(o=>Math.abs(o.position.z-s.rooms[1].z0)<1e-6);
+ const overlay=party.clone();party.parent.add(overlay);assert.throws(make,/one physical mesh/);overlay.removeFromParent();
+ const plug=new T.Mesh(new T.BoxGeometry(.20,2.10,.10));plug.position.set(12.1,y+1.05,-.5);plug.userData.bathC02='wall';a.bath.add(plug);
+ assert.throws(make,/approach lacks full support or clearance/);plug.removeFromParent();
+ const lobbySlab=slabs.find(o=>{
+  const b=box(o);return b.min.z<-7.45&&b.max.z>-.5&&b.min.x<12.15&&b.max.x>12.15;
+ });
+ assert(lobbySlab);lobbySlab.removeFromParent();assert.throws(make,/approach lacks full support/);
+});
+
+test('held forward and return directions stop aligned rather than overshooting the C-02 turn',()=>{
+ const t=makeWalkBath(),world=B.makeWalkC02(T,t.bath,s,walk5FConfig,B.elevatorCore);
+ const advance=(p,dx,dz)=>{for(let i=0;i<12;i++)p=world.step(p,dx,dz);return p;};
+ let p=advance(world.spawn,0,3);assert(p.z>=12.50&&p.z<=12.59);
+ p=advance(p,3,0);assert(p.x>18&&world.allowed(p.x,p.z),'natural forward stop allows the left turn');
+ p=advance(p,-3,0);assert(p.x>=11.81-1e-5&&p.x<=11.90,'room-to-corridor hold remains within return strip');
+ p=advance(p,0,-3);assert(p.z<-7.50&&world.allowed(p.x,p.z),'can return without micro-alignment');
+});

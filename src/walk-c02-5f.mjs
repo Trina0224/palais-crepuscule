@@ -1,13 +1,24 @@
 // Independent bounded C-02 walk. The input is the exact rendered C-02
 // scene; painted/drawn footprint meshes cannot support or block the player.
-export function makeWalkC02(T,trial,s,config){
+export function makeWalkC02(T,trial,s,config,lobby=null){
  const room=s.rooms.find(r=>r.id==='5F-C-02'), y=s.base;
- const {radius,height,maxStep}=config, start={x:s.landing.door,z:room?.door};
- if(trial.userData.room!==room?.id||y!==20||radius!==.26||start.z!==12.25||maxStep<=0||maxStep>.08)
+ const {radius,height,maxStep}=config, x0=s.landing.door, start={x:x0,z:lobby?.hallTurn??room?.door};
+ if(trial.userData.room!==room?.id||y!==20||radius!==.26||room.door!==12.25||maxStep<=0||maxStep>.08)
   throw Error('Unexpected C-02 walk anchors');
- const floors=[], blockers=[];
- const zones=[[start.x-.65,s.roomWest+.09,start.z-.90,start.z+.90],
+ const floors=[], blockers=[], parties=[];
+ // The lobby mode must stop inside the doorway lane even if W is held
+ // all the way to the far boundary. Its return edge matches the same
+ // corridor, so a long press toward the west cannot strand the avatar.
+ const zones=[[x0-(lobby ? .60 : .65),s.roomWest+.09,room.door-.90,room.door+(lobby ? .60 : .90)],
     [s.roomWest,s.roomEast,room.z0+s.partition/2,room.z1-s.partition/2]];
+ const approach=lobby?[x0-.60,x0+.60,lobby.hallTurn-.45,room.door+.60]:null;
+ if(approach){
+  if(lobby.guestAxis!==x0||lobby.hallTurn!==-7.45||lobby.routeWidth!==1.2||
+      !Array.isArray(lobby.shafts)||lobby.shafts.length!==2||
+      lobby.shafts.some(o=>!Number.isFinite(o.front)||approach[2]-o.front<1.8))
+   throw Error('C-02 lobby entry and shaft separation changed');
+  zones.push(approach);
+ }
  const wall=new Set(['room partition','door header','room separation','furnishing','east-shell','landing wall','north vestibule jamb','north vestibule header','south vestibule header']);
  const bath=new Set(['wall','jamb','lintel','sealed reserve','vanity','vanity top','toilet base','toilet cistern']);
  const core=new Set(['jamb','header','vestibule-return','rear-wall','shaft-edge','shaft-side-rail']);
@@ -19,6 +30,7 @@ export function makeWalkC02(T,trial,s,config){
   if(!deck&&!wall.has(data.pilot)&&!bath.has(data.bathC02)&&!core.has(data.core)&&data.roomFitC02!=='solid')return;
   const {min,max}=new T.Box3().setFromObject(o,true);
   const rect=[min.x,max.x,min.z,max.z];
+  if(data.pilot==='room separation')parties.push(rect);
   if(deck){
    const e=o.matrixWorld.elements;
    // Bounding rectangles are exact only for authored axis-aligned box slabs.
@@ -36,6 +48,16 @@ export function makeWalkC02(T,trial,s,config){
   }
   return true;
  };
+ if(approach){
+  const positive=(a,b)=>Math.min(a[1],b[1])-Math.max(a[0],b[0])>1e-5&&Math.min(a[3],b[3])-Math.max(a[2],b[2])>1e-5;
+  if(floors.some((a,i)=>floors.slice(i+1).some(b=>positive(a,b))))throw Error('C-02 lobby must use one disjoint slab union, not duplicate/overlaid floors');
+  if(lobby.shafts.some(o=>floors.some(a=>positive(a,[o.west,o.east,o.north,o.front]))))throw Error('C-02 lobby shaft protection lost');
+  const z=room.z0;
+  if(parties.filter(([a,b,n,S])=>a<=s.roomWest+s.partition/2+1e-5&&b>=s.roomEast-1e-5&&n<z&&z<S).length!==1)
+   throw Error('C-02 common party wall must remain one physical mesh');
+  if(!covers(floors,...approach)||blockers.some(o=>positive(o,approach)))
+   throw Error('C-02 lobby 1.20m approach lacks full support or clearance');
+ }
  const allowed=(x,z)=>{
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const l=x-radius,r=x+radius,n=z-radius,b=z+radius;
