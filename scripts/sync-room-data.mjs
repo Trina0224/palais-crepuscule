@@ -6,6 +6,7 @@ import {elevatorCore,buildElevatorCore} from '../src/elevator-core.mjs';
 import {vestibuleEntry5F,buildConnected5F} from '../src/connected-5f.mjs';
 import {walk5FConfig,makeWalk5F} from '../src/walk-5f.mjs';
 import {gardenStairStop,buildGardenStairStudy} from '../src/garden-stair-study.mjs';
+import {buildBathC02} from '../src/bath-c02-5f.mjs';
 import {bathStudy5F,buildBathStudy5F} from '../src/bath-study-5f.mjs';
 import {checkChase6F,unionArea6F} from '../src/chase-check-6f.mjs';
 import {buildGuestFit6F} from '../src/guest-fit-6f.mjs';
@@ -30,6 +31,7 @@ const walk5FConfig=${JSON.stringify(walk5FConfig)};
 ${makeWalk5F.toString()}
 const bathStudy5F=${JSON.stringify(bathStudy5F)};
 ${buildBathStudy5F.toString()}
+${buildBathC02.toString()}
 ${unionArea6F.toString()}
 ${checkChase6F.toString()}
 ${buildReceiving6F.toString()}
