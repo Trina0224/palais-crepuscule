@@ -19,7 +19,7 @@ export async function loadDeluxeInputs(){
     const lower=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,helpers);
     const receiving=buildReceiving6F(T,elevatorCore,section5F,bathStudy5F,native,lower);
     const guest=buildGuestEntry6F(T,elevatorCore,receiving);buildGuestFit6F(T,guest);
-    return {native,lower,receiving,guest,legacy,block:legacyWingCBlock,section:section5F,bath:bathStudy5F};`)(T,scene,doc);
+    return {native,lower,receiving,guest,legacy,legacyTrim:trim,coreSpec:elevatorCore,block:legacyWingCBlock,section:section5F,bath:bathStudy5F};`)(T,scene,doc);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)
  console.log(JSON.stringify(studyDeluxe(T,await loadDeluxeInputs()),null,2));
