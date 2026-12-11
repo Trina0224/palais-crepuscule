@@ -1,5 +1,5 @@
 /** Independent lobby-to-entrance walk inside the existing C-01 specimen. */
-export function makeLobbyC01(T,stage,s,core,config,bath=null){
+export function makeLobbyC01(T,stage,s,core,config,bath=null,fit=null){
  const room=s.rooms.find(r=>r.id==='5F-C-01'),next=s.rooms.find(r=>r.id==='5F-C-02');
  const y=s.base,{radius,maxStep}=config,x=core.guestAxis,z=room?.door,h=s.partition/2;
  const spawn={x,z:core.hallTurn},eps=1e-5;
@@ -17,13 +17,18 @@ export function makeLobbyC01(T,stage,s,core,config,bath=null){
   route[1][1]=bx+w;
   route.push([bx-w,bx+w,z-.60,bz+w],[bath.endX-0.87,bx+w,bz-w,bz+w]);
  }
- const floors=[],physical=[],party=[],front=[],bathParts=[];
- const decorations=new Set(['route','route-joint','room-interface','sill','bath floor finish','room to bath guide','turn envelope']);
+ if(fit){
+  if(!bath||!Array.isArray(fit.aisles)||fit.aisles.length!==2)throw Error('C-01 fixture routes not registered');
+  route.push(...fit.aisles);
+ }
+ const floors=[],physical=[],party=[],front=[],bathParts=[],fixtureParts=[];
+ const decorations=new Set(['route','route-joint','room-interface','sill','bath floor finish','room to bath guide','turn envelope','shower finish']);
  stage.updateWorldMatrix(true,true);
  stage.traverse(o=>{
   if(!o.isMesh)return;
-  const role=o.userData.core??o.userData.pilot??o.userData.bathRole;
+  const role=o.userData.core??o.userData.pilot??o.userData.bathRole??o.userData.bathFitC01;
   const {min,max}=new T.Box3().setFromObject(o,true),r=[min.x,max.x,min.z,max.z];
+  if(o.userData.bathFitC01)fixtureParts.push({role,min,max});
   if(role==='slab'){
    const e=o.matrixWorld.elements;
    if(o.geometry.type==='BoxGeometry'&&[1,2,4,6,8,9].every(i=>Math.abs(e[i])<eps)&&
@@ -73,6 +78,14 @@ export function makeLobbyC01(T,stage,s,core,config,bath=null){
  }
  if(route.some(r=>!covers(floors,r)||physical.some(p=>overlap(p,r))))
   throw Error(bath?'C-01 bath needs full native support and clearance':'C-01 needs full 1.20m native support and clearance');
+ if(fit){
+  const separated=(p,q)=>p.every((v,k)=>Math.abs(v-q[k])<eps);
+  const checkBox=(role,expected)=>fixtureParts.filter(p=>p.role===role&&separated([p.min.x,p.max.x,p.min.z,p.max.z],expected)).length===1;
+  if(!checkBox('vanity counter',fit.vanity)||!fixtureParts.some(p=>p.role==='WC bowl')||
+     !checkBox('shower finish',fit.shower)||
+     ['shower left glass','shower right glass','shower back glass'].some(role=>fixtureParts.filter(p=>p.role===role).length!==1))
+   throw Error('C-01 fixture geometry incomplete');
+ }
  const allowed=(x,z)=>{
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const r=[x-radius,x+radius,z-radius,z+radius];

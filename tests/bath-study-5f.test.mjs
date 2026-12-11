@@ -3,6 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {test} from 'node:test';
 import * as T from 'three';
 import {makeWalk5F,walk5FConfig} from '../src/walk-5f.mjs';
+import {bathFitC01,buildBathFitC01} from '../src/bath-fit-c01-5f.mjs';
 import {makeLobbyC01} from '../src/lobby-c01-5f.mjs';
 import {makeWalkC02} from '../src/walk-c02-5f.mjs';
 import {buildRoomFitC02} from '../src/room-fit-c02-5f.mjs';
@@ -24,7 +25,7 @@ const B=new Function('T',`
  ${region('/* BEGIN GENERATED ROOM DATA */','/* END GENERATED ROOM DATA */')}
  const trial=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,{box,mesh,mat});
  scene.updateMatrixWorld(true);trial.updateMatrixWorld(true);
- return {trial,makeLobbyC01,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
+ return {trial,makeLobbyC01,buildBathFitC01,bathFitC01,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
  `)(T);
 const {trial,section5F:s,eastFacade}=B;
 
@@ -363,4 +364,63 @@ test('C-01 bath guard rejects a real plug, displaced furnishing, altered chase o
  assert.doesNotThrow(build);chase.position.z-=.02;assert.throws(build,/sealed chase changed/);chase.position.z+=.02;
  const slab=gather(g,o=>o.userData.pilot==='slab').find(o=>box(o).containsPoint(new T.Vector3(15.50,y-.12,5.95)));
  assert(slab);slab.removeFromParent();assert.throws(build,/original disjoint native slab union/);
+});
+
+test('the actual C-01 vanities, WC and shower fit without changing the protected slab, chase or authored doors',()=>{
+ assert.equal(B.buildBathFitC01.toString(),buildBathFitC01.toString());
+ assert.deepEqual(B.bathFitC01,bathFitC01);
+ const g=B.buildBathStudy5F(T,s,opts,makeBase()),c=B.elevatorCore,fit=B.bathFitC01;
+ const native=g.children[0], authored=[...g.children], f=B.buildBathFitC01(T,s,g,fit);
+ assert.deepEqual(g.children.slice(0,-1),authored);
+ assert.equal(g.children[0],native);
+ assert.equal(f.children.filter(o=>o.userData.bathFitC01==='shower finish').length,1);
+ g.updateMatrixWorld(true);
+ const slabs=gather(g,o=>(o.userData.core??o.userData.pilot)==='slab');
+ assert.equal(slabs.length,9);
+ const fixed=gather(g,o=>['bath north partition','bath north jamb','bath south jamb','bath door head','closed chase reservation','room separation'].includes(o.userData.bathRole??o.userData.pilot)).map(box);
+ for(const item of f.children){
+  const b=box(item);
+  assert(b.min.x>=13.74&&b.max.x<16.17&&b.min.z>5.03&&b.max.z<9.31);
+  assert(!fixed.some(p=>contains(b,p)),'fixture intersects protection or wall: '+item.name);
+  for(const x of [b.min.x,b.max.x])for(const z of [b.min.z,b.max.z])
+   close(hits(slabs,x,y+.25,z,0,-1,.4)[0]?.point.y,y);
+ }
+ const world=B.makeLobbyC01(T,g,s,c,walk5FConfig,opts,fit);
+ for(const r of fit.aisles){
+  assert(r[1]-r[0]>=1.00-1e-5);
+  const [a,b,c,d]=r;
+  for(let i=0;i<=35;i++)for(let j=0;j<=20;j++)
+   close(hits(slabs,a+(b-a)*i/35,y+.25,c+(d-c)*j/20,0,-1,.4)[0]?.point.y,y);
+ }
+ assert.equal(world.supportSweep.length,6);
+ let p=world.spawn;
+ const hold=(dx,dz)=>{for(let k=0;k<12;k++)p=world.step(p,dx,dz);assert(world.allowed(p.x,p.z));};
+ hold(0,3);hold(3,0);hold(0,3);hold(-3,0);
+ assert(p.x<14.61&&p.z>6.11&&p.z<6.191,'old landing stop remains in the same location');
+ hold(0,3);assert(p.x<14.61&&p.z>7.14&&p.z<=7.221,'vanity front alongside counter');
+ assert(p.x-.26>=fit.vanity[1]&&p.x-.26-fit.vanity[1]<.12);
+ hold(3,0);assert(p.x>15.21&&p.x<15.291&&p.z<=7.22,'WC front');
+ assert(fit.wc[0]-p.x-.26>=.07&&fit.wc[0]-p.x-.26<.17);
+ hold(0,3);assert(p.z>=8.87&&p.z<=8.961,'inside flush shower');
+ assert(p.z-.26>fit.shower[2]&&p.x+.26<=fit.shower[1]);
+ assert(!world.allowed(15.9,8.80)&&!world.allowed(14.1,8.6)&&!world.allowed(15.92,7.0));
+ hold(0,-3);assert(p.z<=5.79&&p.z>=5.709);
+ hold(3,0);hold(0,-3);hold(-3,0);hold(0,-3);assert(p.z< -7.53&&p.z>=-7.641);
+});
+
+test('C-01 fitted fixture collision gate refuses moved hardware or missing support; finish is not structural',()=>{
+ const g=B.buildBathStudy5F(T,s,opts,makeBase()),c=B.elevatorCore,fit=B.bathFitC01;
+ const f=B.buildBathFitC01(T,s,g,fit), make=()=>B.makeLobbyC01(T,g,s,c,walk5FConfig,opts,fit);
+ const curtain=f.children.find(o=>o.name==='shower right glass');
+ const end=curtain.position.x;curtain.position.x-=.40;
+ assert.throws(make,/full native support and clearance/);curtain.position.x=end;
+ const cabinet=f.children.find(o=>o.name==='vanity counter');
+ const prior=cabinet.position.x;cabinet.position.x+=.20;
+ assert.throws(make,/full native support and clearance/);cabinet.position.x=prior;
+ const head=f.children.find(o=>o.name==='shower head');
+ head.position.y-=.10;assert.throws(make,/full native support and clearance/);head.position.y+=.10;
+ const plug=new T.Mesh(new T.BoxGeometry(.12,2.15,.06));plug.position.set(opts.east-.10,y+1.075,opts.doorZ);g.add(plug);
+ assert.throws(make,/full native support and clearance/);plug.removeFromParent();
+ const slab=gather(g,o=>o.userData.pilot==='slab').find(o=>box(o).containsPoint(new T.Vector3(15.0,y-.12,8.6)));
+ assert(slab);slab.removeFromParent();assert.throws(make,/original disjoint native slab union/);
 });
