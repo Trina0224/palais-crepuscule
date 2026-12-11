@@ -14,11 +14,11 @@ export const reception1FSpec={
 };
 
 export function addPalaceReception1F(T,g,s){
- const stone=new T.MeshStandardMaterial({color:0xe6c8a2,roughness:.53});
- const walnut=new T.MeshStandardMaterial({color:0x5c2936,roughness:.66});
- const gold=new T.MeshStandardMaterial({color:0xbc9264,metalness:.44,roughness:.55});
- const fabric=new T.MeshStandardMaterial({color:0x326869,roughness:.87});
- const guide=new T.MeshBasicMaterial({color:0xd49a45,transparent:true,opacity:.86,depthWrite:false,toneMapped:false});
+ const stone=new T.MeshStandardMaterial({color:0xd9cbbb,roughness:.53});
+ const walnut=new T.MeshStandardMaterial({color:0x6f5844,roughness:.66});
+ const gold=new T.MeshStandardMaterial({color:0xa28b72,metalness:0,roughness:.55});
+ const fabric=new T.MeshStandardMaterial({color:0x536d64,roughness:.87});
+ const guide=new T.MeshBasicMaterial({color:0xa9845d,transparent:true,opacity:.86,depthWrite:false,toneMapped:false});
  const add=(role,[a,b,c,d],lo,hi,material)=>{
   const o=new T.Mesh(new T.BoxGeometry(b-a,hi-lo,d-c),material);
   o.position.set((a+b)/2,(lo+hi)/2,(c+d)/2);
@@ -27,7 +27,7 @@ export function addPalaceReception1F(T,g,s){
  const [x,X,z,Z]=s.desk;
  add('concierge desk',[x+.03,X-.03,z+.035,Z-.035],0,1.04,walnut);
  add('desk top',s.desk,1.04,1.12,stone);
- add('desk brass band',[x+.07,X-.07,Z-.035,Z-.015],.83,.875,gold);
+ add('desk timber rail',[x+.07,X-.07,Z-.035,Z-.015],.83,.875,gold);
  const [a,b,c,d]=s.bench;
  for(const p of [a+.12,b-.25])add('bench foot',[p,p+.13,c+.08,d-.08],0,.37,walnut);
  add('waiting bench',s.bench,.37,.49,fabric);
@@ -38,8 +38,8 @@ export function addPalaceReception1F(T,g,s){
   if(typeof document==='undefined')return;
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;
   const ctx=canvas.getContext('2d');if(!ctx)return;
-  ctx.fillStyle='#3e2830';ctx.fillRect(0,0,512,128);
-  ctx.strokeStyle='#d7ae75';ctx.lineWidth=5;ctx.strokeRect(6,6,500,116);
+  ctx.fillStyle='#43382e';ctx.fillRect(0,0,512,128);
+  ctx.strokeStyle='#c1ad90';ctx.lineWidth=5;ctx.strokeRect(6,6,500,116);
   ctx.font='bold 42px system-ui, sans-serif';ctx.fillStyle='#fff3d9';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,256,66,470);
   const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
   const printed=new T.MeshBasicMaterial({map:tex,toneMapped:false});
@@ -57,7 +57,8 @@ export function addPalaceReception1F(T,g,s){
 
 export function makePalaceReceptionWalk1F(T,g,s){
  const e=1e-5;
- if(!g.userData.standalone||g.userData.exteriorConnection||!g.userData.reception||s.datum!==0||s.radius!==.26||s.maxStep<=0||s.maxStep>.08)throw Error('Unexpected 1F reception anchors');
+ const exterior=!!s.apron;
+ if((exterior?g.userData.standalone||!g.userData.exteriorConnection:!g.userData.standalone||g.userData.exteriorConnection)||!g.userData.reception||s.datum!==0||s.radius!==.26||s.maxStep<=0||s.maxStep>.08)throw Error('Unexpected 1F reception anchors');
  const include=(r,a)=>r[0]<=a[0]+e&&r[1]>=a[1]-e&&r[2]<=a[2]+e&&r[3]>=a[3]-e;
  const overlap=(a,b)=>Math.min(a[1],b[1])-Math.max(a[0],b[0])>e&&Math.min(a[3],b[3])-Math.max(a[2],b[2])>e;
  const exact=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<e);
@@ -72,28 +73,32 @@ export function makePalaceReceptionWalk1F(T,g,s){
    throw Error('1F reception requires registered local box geometry');
   o.geometry.computeBoundingBox();const {min,max}=o.geometry.boundingBox.clone().applyMatrix4(rel);
   const r=[min.x,max.x,min.z,max.z];
-  if(role==='physical slab'){if(Math.abs(max.y-s.datum)>e||min.y>=s.datum-e)throw Error('1F reception slab datum');floors.push(r);}
+  if(role==='physical slab'||role==='exterior approach slab'){if(Math.abs(max.y-s.datum)>e||min.y>=s.datum-e)throw Error('1F reception slab datum');floors.push(r);}
   else if(max.y>s.datum+e&&min.y<s.datum+s.head-e)colliders.push({role,r});
   if(role==='closed waiting edge'&&Math.abs(min.y-s.datum)<e&&max.y>=s.datum+1.10-e&&exact(r,s.barrier))barriers.push(r);
  });
  const route=[s.arrival,s.reception,s.waiting];
- if(floors.length!==1||!exact(floors[0],s.floor)||barriers.length!==1||s.barrier[2]-s.turn[3]<1.20-e||
+ const cover=(parts,t)=>{
+  const div=(lo,hi,k)=>[lo,...parts.flatMap(r=>[r[k],r[k+1]]).filter(v=>lo+e<v&&v<hi-e).sort((a,b)=>a-b),hi];
+  const xs=div(t[0],t[1],0),zs=div(t[2],t[3],2);
+  for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++)
+   if(!parts.some(r=>include(r,[xs[i-1],xs[i],zs[j-1],zs[j]])))return false;
+  return true;
+ };
+ if(floors.length!==(exterior?2:1)||!floors.some(r=>exact(r,s.floor))||
+    (exterior&&(!floors.some(r=>exact(r,s.apron))||overlap(...floors)))||barriers.length!==1||s.barrier[2]-s.turn[3]<(exterior?.60:1.20)-e||
     !include(s.waiting,s.turn)||s.turn[1]-s.turn[0]<1.20-e||s.turn[3]-s.turn[2]<1.20-e||
     !overlap(s.arrival,s.reception)||!overlap(s.arrival,s.waiting)||
     !colliders.some(q=>q.role==='concierge desk')||!colliders.some(q=>q.role==='desk top'&&exact(q.r,s.desk))||
     !colliders.some(q=>q.role==='waiting bench'&&exact(q.r,s.bench))||
-    route.some(r=>r[1]-r[0]<1.20-e||r[3]-r[2]<1.20-e||!include(floors[0],r)||colliders.some(q=>overlap(q.r,r))))
+    route.some(r=>r[1]-r[0]<1.20-e||r[3]-r[2]<1.20-e||!cover(floors,r)||colliders.some(q=>overlap(q.r,r))))
   throw Error('1F reception route lacks continuous 1.20m support, clearance, fixtures or edge protection');
  const allowed=(x,z)=>{
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const t=[x-s.radius,x+s.radius,z-s.radius,z+s.radius];
   // Exact union coverage: adjacent route polygons are not extra slab and
   // cannot accidentally admit an unsupported diagonal at an inside corner.
-  const div=(lo,hi,k)=>[lo,...route.flatMap(r=>[r[k],r[k+1]]).filter(v=>lo+e<v&&v<hi-e).sort((a,b)=>a-b),hi];
-  const xs=div(t[0],t[1],0),zs=div(t[2],t[3],2);
-  for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++)
-   if(!route.some(r=>include(r,[xs[i-1],xs[i],zs[j-1],zs[j]])))return false;
-  return include(floors[0],t)&&!colliders.some(q=>overlap(q.r,t));
+  return cover(route,t)&&cover(floors,t)&&!colliders.some(q=>overlap(q.r,t));
  };
  if(!allowed(s.spawn.x,s.spawn.z))throw Error('1F arrival has no supported spawn');
  const step=(p,dx,dz)=>{

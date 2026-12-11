@@ -15,9 +15,9 @@ export function buildPalaceLobby1F(T,wing,s){
  const g=new T.Group();g.name='Isolated native 1F palace lobby cutaway';g.visible=false;
  g.position.copy(wing.position);g.rotation.copy(wing.rotation);
  const mat=(c,metalness=0)=>new T.MeshStandardMaterial({color:c,roughness:.72,metalness});
- const stone=mat(0xe2cdb3),dark=mat(0x713143),brass=mat(0xc0945f,.43),floor=mat(0xaf8d80),guard=mat(0x754657);
- const guide=new T.MeshBasicMaterial({color:0xbf883a,transparent:true,opacity:.76,depthWrite:false,toneMapped:false});
- const turnMark=new T.MeshBasicMaterial({color:0x3faca8,transparent:true,opacity:.85,depthWrite:false,toneMapped:false});
+ const stone=mat(0xe2d9c8),dark=mat(0x8d7b66),brass=mat(0xbbad97),floor=mat(0xb9aa97),guard=mat(0x827566);
+ const guide=new T.MeshBasicMaterial({color:0x9f7851,transparent:true,opacity:.76,depthWrite:false,toneMapped:false});
+ const turnMark=new T.MeshBasicMaterial({color:0x598a85,transparent:true,opacity:.85,depthWrite:false,toneMapped:false});
  const add=(role,[a,b,c,d],lo,hi,material)=>{
   const o=new T.Mesh(new T.BoxGeometry(b-a,hi-lo,d-c),material);
   o.position.set((a+b)/2,(lo+hi)/2,(c+d)/2);
@@ -34,14 +34,15 @@ export function buildPalaceLobby1F(T,wing,s){
  add('closed waiting edge',[a,b,k.z0,k.z1],0,k.head,guard);
  add('edge cap',[a,b,k.z0,k.z1],k.head,k.head+.085,brass);
  for(const x of [a+.40,b-.98]){
-  for(const z of [-10.0,-4.75]){
+  for(const z of s.pierZ??[-10.0,-4.75]){
    add('pier plinth',[x-.12,x+.72,z-.55,z+.55],0,.38,stone);
    add('tall palace pier',[x,x+.60,z-.42,z+.42],.38,s.height,stone);
   }
  }
  // Sectioned side wall, tying the two western piers; no new upper slab.
- add('tall cutaway wall return',[a+.08,a+.39,-10.42,-4.33],0,s.height,dark);
- add('high cutaway cornice',[a,b,-4.96,-4.54],s.height-.34,s.height,brass);
+ add('tall cutaway wall return',[a+.08,a+.39,-10.42,(s.pierZ?.[1]??-4.75)+.42],0,s.height,dark);
+ const cross=s.pierZ?.[1]??-4.75;
+ add('high cutaway cornice',[a,b,cross-.21,cross+.21],s.height-.34,s.height,brass);
  // Render the mathematical union as two non-overlapping strips.
  add('route paint',s.routes[0],.009,.013,guide);
  const [l,,f,h]=s.routes[1];
