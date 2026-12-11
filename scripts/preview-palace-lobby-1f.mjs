@@ -37,6 +37,7 @@ for(const mobile of (process.argv.includes('--mobile')?[true]:process.argv.inclu
  assert(t.trial&&t.noneLegacy&&!t.structure&&t.drawn>=18&&t.offset&&!t.walk,JSON.stringify({t,errors,info:await page.locator('#floorInfo').innerText()}));
  assert((await page.locator('#floorInfo').innerText()).includes('不連外觀、百貨或電梯'));
  assert(!await page.locator('#walkControls5F').isVisible());
+ assert(await page.locator('#walkReception1F').isVisible());
  if(process.env.PALAIS_1F_ARTIFACTS)await page.screenshot({path:process.env.PALAIS_1F_ARTIFACTS+'/'+(mobile?'touch':'desktop')+'-1f-cutaway.png'});
  await press('structure');assert(!await page.locator('#floorControls').isVisible());await press('structure');
  const reopened=await probe();assert(reopened.trial&&reopened.stage===t.stage&&frame('cam',t,reopened)<1e-4);
@@ -61,7 +62,7 @@ for(const mobile of (process.argv.includes('--mobile')?[true]:process.argv.inclu
  await press('joined5F');await press('walk5F');assert.equal((await probe()).walk,'walk5F');await press('exitWalk5F');
  await press('outside');assert((await probe()).legacy&&!(await probe()).trial);
  assert.deepEqual(errors,[]);
- console.log(mobile?'390×844 Chromium touch passed: 1F cutaway/orbit/reopen, six 5F starts, exterior':'Desktop Chromium passed: isolated 1F orbit-only cutaway, 1–3F scoping, six 5F starts, exterior');
+ console.log(mobile?'390×844 Chromium touch passed: 1F cutaway/orbit/reopen, six 5F starts, exterior':'Desktop Chromium passed: isolated 1F reception cutaway (walk not started in this smoke), 1–3F scoping, six 5F starts, exterior');
  }finally{await browser.close();}
 }
 }finally{await new Promise(r=>server.close(r));}
