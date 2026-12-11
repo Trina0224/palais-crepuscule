@@ -323,3 +323,44 @@ test('C-01 walk fails closed for a door plug, missing threshold support, shaft f
  const head=gather(g,o=>o.userData.pilot==='door header').find(o=>Math.abs(o.position.z-2.75)<1e-6);
  head.removeFromParent();assert.throws(build,/doorway and jambs/);
 });
+
+test('C-01 lobby-to-bath walk follows the real 1.20m opening in both directions at natural stops',()=>{
+ const g=B.buildBathStudy5F(T,s,opts,makeBase()),c=B.elevatorCore;
+ const w=B.makeLobbyC01(T,g,s,c,walk5FConfig,opts);
+ const legacy=B.makeLobbyC01(T,g,s,c,walk5FConfig);
+ assert(!legacy.allowed(15.50,5.95));
+ const slabs=gather(g,o=>(o.userData.core??o.userData.pilot)==='slab');
+ for(const [a,b,c,d] of w.supportSweep.slice(2)){
+  for(let i=0;i<=30;i++)for(let j=0;j<=30;j++)
+   close(hits(slabs,a+(b-a)*i/30,y+.25,c+(d-c)*j/30,0,-1,.4)[0]?.point.y,y);
+ }
+ assert(w.allowed(15.05,5.95)&&!w.allowed(14.12,8.30));
+ assert(!w.allowed(17.20,12.25)&&!w.allowed(15.95,5.15));
+ let p=w.spawn;
+ const hold=(dx,dz)=>{for(let k=0;k<12;k++)p=w.step(p,dx,dz);assert(w.allowed(p.x,p.z));};
+ hold(0,3);assert(p.z>3.00&&p.z<=3.091);
+ hold(3,0);assert(p.x>17.10&&p.x<=17.191);
+ hold(0,3);assert(p.z>6.11&&p.z<=6.191);
+ hold(-3,0);assert(p.x<14.61&&p.x>=14.509);
+ hold(3,0);assert(p.x>17.11&&p.x<=17.191);
+ hold(0,-3);assert(p.z<2.50&&p.z>=2.409);
+ hold(-3,0);assert(p.x<11.90&&p.x>=11.809);
+ hold(0,-3);assert(p.z< -7.53&&p.z>= -7.641);
+});
+
+test('C-01 bath guard rejects a real plug, displaced furnishing, altered chase or lost substrate, not guide paint',()=>{
+ const g=B.buildBathStudy5F(T,s,opts,makeBase()),c=B.elevatorCore,build=()=>B.makeLobbyC01(T,g,s,c,walk5FConfig,opts);
+ const active=()=>B.makeLobbyC01(T,g,s,c,walk5FConfig);
+ const plug=new T.Mesh(new T.BoxGeometry(.12,2.15,.06));
+ plug.position.set(opts.east-.10,y+1.075,opts.doorZ);g.add(plug);
+ assert.throws(build,/bath needs full native/);assert.doesNotThrow(active);
+ plug.userData.bathRole='turn envelope';assert.doesNotThrow(build);plug.removeFromParent();
+ const furniture=gather(g,o=>o.userData.pilot==='furnishing').find(o=>o.position.z<9.4);
+ assert(furniture);const dz=furniture.position.z;furniture.position.z-=.40;
+ assert.throws(build,/bath needs full native/);assert.doesNotThrow(active);furniture.position.z=dz;
+ const chase=gather(g,o=>o.userData.bathRole==='closed chase reservation')[0];chase.visible=false;
+ // Visibility is not a hole. A displacement, however, is rejected.
+ assert.doesNotThrow(build);chase.position.z-=.02;assert.throws(build,/sealed chase changed/);chase.position.z+=.02;
+ const slab=gather(g,o=>o.userData.pilot==='slab').find(o=>box(o).containsPoint(new T.Vector3(15.50,y-.12,5.95)));
+ assert(slab);slab.removeFromParent();assert.throws(build,/original disjoint native slab union/);
+});

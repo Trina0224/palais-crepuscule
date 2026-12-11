@@ -1,5 +1,5 @@
 /** Independent lobby-to-entrance walk inside the existing C-01 specimen. */
-export function makeLobbyC01(T,stage,s,core,config){
+export function makeLobbyC01(T,stage,s,core,config,bath=null){
  const room=s.rooms.find(r=>r.id==='5F-C-01'),next=s.rooms.find(r=>r.id==='5F-C-02');
  const y=s.base,{radius,maxStep}=config,x=core.guestAxis,z=room?.door,h=s.partition/2;
  const spawn={x,z:core.hallTurn},eps=1e-5;
@@ -10,7 +10,14 @@ export function makeLobbyC01(T,stage,s,core,config){
  // A real square body must fit in both rectangles past the elbow. Stop
  // forward inside the doorway band, and reverse at the same western edge.
  const route=[[x-.60,x+.60,spawn.z-.45,z+.60],[x-.60,s.roomWest+3.25,z-.60,z+.60]];
- const floors=[],physical=[],party=[],front=[];
+ if(bath){
+  const bx=bath.turnX,bz=bath.doorZ,w=bath.routeWidth/2;
+  if(bath.roomId!==room.id||w!==.50||bath.doorWidth!==1.20||bath.doorHeight!==2.15||bx-w<=bath.east||bath.endX-w<=s.roomWest+h)
+   throw Error('C-01 bathing route anchors changed');
+  route[1][1]=bx+w;
+  route.push([bx-w,bx+w,z-.60,bz+w],[bath.endX-0.87,bx+w,bz-w,bz+w]);
+ }
+ const floors=[],physical=[],party=[],front=[],bathParts=[];
  const decorations=new Set(['route','route-joint','room-interface','sill','bath floor finish','room to bath guide','turn envelope']);
  stage.updateWorldMatrix(true,true);
  stage.traverse(o=>{
@@ -23,6 +30,7 @@ export function makeLobbyC01(T,stage,s,core,config){
       Math.abs(max.y-y)<eps&&min.y<y-eps)floors.push(r);
    return;
   }
+  if(o.userData.bathRole)bathParts.push({role,min,max});
   if(role==='room separation'&&min.z<next.z0&&max.z>next.z0)party.push(r);
   if((role==='door header'||role==='room partition')&&Math.abs(min.x-(s.roomWest-h))<eps&&
      Math.abs(max.x-(s.roomWest+h))<eps)front.push({role,min,max});
@@ -35,6 +43,18 @@ export function makeLobbyC01(T,stage,s,core,config){
  const side=(a,b)=>front.filter(p=>p.role==='room partition'&&at(p,a,b)&&near(p.min.y,y)&&p.max.y>=y+2.2);
  if(frame.length!==1||side(room.z0,z-.8).length!==1||side(z+.8,room.z1).length!==1)
   throw Error('C-01 guest doorway and jambs changed');
+ if(bath){
+  const lo=bath.doorZ-bath.doorWidth/2,hi=bath.doorZ+bath.doorWidth/2;
+  const box=(role,a,b,c,d,e,f)=>bathParts.filter(p=>p.role===role&&near(p.min.x,a)&&near(p.max.x,b)&&near(p.min.y,c)&&near(p.max.y,d)&&near(p.min.z,e)&&near(p.max.z,f)).length===1;
+  const west=bath.east-bath.wall,top=y+bath.height,south=room.z1-h;
+  if(!box('bath north jamb',west,bath.east,y,top,bath.north+bath.wall,lo)||
+     !box('bath south jamb',west,bath.east,y,top,hi,south)||
+     !box('bath door head',west,bath.east,y+bath.doorHeight,top,lo,hi))
+   throw Error('C-01 bathroom jamb or head changed');
+  const q=bath.chase;
+  if(!box('closed chase reservation',q.west,q.east,y+.024,top,q.north,q.south))
+   throw Error('C-01 sealed chase changed');
+ }
  const overlap=(a,b,t=eps)=>Math.min(a[1],b[1])-Math.max(a[0],b[0])>t&&Math.min(a[3],b[3])-Math.max(a[2],b[2])>t;
  if(floors.length!==9||floors.some((a,i)=>floors.slice(i+1).some(b=>overlap(a,b))))throw Error('C-01 needs the original disjoint native slab union');
  if(party.length!==1||party[0][0]>s.roomWest+h+eps||party[0][1]<s.roomEast-eps)
@@ -52,7 +72,7 @@ export function makeLobbyC01(T,stage,s,core,config){
   return true;
  }
  if(route.some(r=>!covers(floors,r)||physical.some(p=>overlap(p,r))))
-  throw Error('C-01 needs full 1.20m native support and clearance');
+  throw Error(bath?'C-01 bath needs full native support and clearance':'C-01 needs full 1.20m native support and clearance');
  const allowed=(x,z)=>{
   if(!Number.isFinite(x)||!Number.isFinite(z))return false;
   const r=[x-radius,x+radius,z-radius,z+radius];
