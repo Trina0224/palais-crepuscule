@@ -5,6 +5,7 @@ import {section5F,buildExteriorSection5F} from '../src/exterior-section-5f.mjs';
 import {elevatorCore,buildElevatorCore} from '../src/elevator-core.mjs';
 import {vestibuleEntry5F,buildConnected5F} from '../src/connected-5f.mjs';
 import {buildSharedGuest5F,makeSharedGuest5F} from '../src/shared-guest-5f.mjs';
+import {lobby1FSpec,buildPalaceLobby1F,auditPalaceLobby1F} from '../src/palace-lobby-1f.mjs';
 import {bathFitC01,buildBathFitC01} from '../src/bath-fit-c01-5f.mjs';
 import {makeLobbyC01} from '../src/lobby-c01-5f.mjs';
 import {makeWalkC02} from '../src/walk-c02-5f.mjs';
@@ -44,6 +45,9 @@ ${buildBathC02.toString()}
 ${buildRoomFitC02.toString()}
 ${buildSharedGuest5F.toString()}
 ${makeSharedGuest5F.toString()}
+const lobby1FSpec=${JSON.stringify(lobby1FSpec)};
+${buildPalaceLobby1F.toString()}
+${auditPalaceLobby1F.toString()}
 ${unionArea6F.toString()}
 ${checkChase6F.toString()}
 ${buildReceiving6F.toString()}
