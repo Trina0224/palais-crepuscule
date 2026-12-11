@@ -1,9 +1,9 @@
 /** Independent lobby-to-entrance walk inside the existing C-01 specimen. */
-export function makeLobbyC01(T,stage,s,core,config,bath=null,fit=null){
+export function makeLobbyC01(T,stage,s,core,config,bath=null,fit=null,shared=false){
  const room=s.rooms.find(r=>r.id==='5F-C-01'),next=s.rooms.find(r=>r.id==='5F-C-02');
  const y=s.base,{radius,maxStep}=config,x=core.guestAxis,z=room?.door,h=s.partition/2;
  const spawn={x,z:core.hallTurn},eps=1e-5;
- if(stage.userData.room!==room?.id||!next||y!==20||x!==s.landing.door||
+ if((shared?!stage.userData.sharedRooms?.includes(room?.id):stage.userData.room!==room?.id)||!next||y!==20||x!==s.landing.door||
     s.routeWidth!==1.20||s.doorWidth!==1.60||s.doorHeight!==2.20||
     radius!==.26||!(maxStep>0&&maxStep<=.08)||core.shafts.length!==2)
   throw Error('C-01 lobby anchors changed');
@@ -26,7 +26,10 @@ export function makeLobbyC01(T,stage,s,core,config,bath=null,fit=null){
  stage.updateWorldMatrix(true,true);
  stage.traverse(o=>{
   if(!o.isMesh)return;
-  const role=o.userData.core??o.userData.pilot??o.userData.bathRole??o.userData.bathFitC01;
+  const d=o.userData;
+  // On the combined stage ignore other-room guides/finishes, not its solids.
+  if(shared&&(d.roomFitC02==='guide'||['guest route','use area','finish','shower finish'].includes(d.bathC02)))return;
+  const role=d.core??d.pilot??d.bathRole??d.bathFitC01??d.bathC02??d.roomFitC02;
   const {min,max}=new T.Box3().setFromObject(o,true),r=[min.x,max.x,min.z,max.z];
   if(o.userData.bathFitC01)fixtureParts.push({role,min,max});
   if(role==='slab'){

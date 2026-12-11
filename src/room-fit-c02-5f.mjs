@@ -1,12 +1,12 @@
 // Furnish only the independent C-02 bathroom stage. The original box remains
 // present in every other specimen, including the existing walking scene.
-export function buildRoomFitC02(T,s,stage){
+export function buildRoomFitC02(T,s,stage,bedHost=stage){
  const r=s.rooms.find(o=>o.id==='5F-C-02'),y=s.base;
  if(stage.userData.room!==r?.id||y!==20||r.door!==12.25||stage.userData.routeWidth!==1.2||
     Math.abs(s.roomWest+s.partition/2-13.74)>1e-5||Math.abs(r.z1-s.partition/2-19.26)>1e-5)
   throw Error('C-02 room fit anchors changed');
  const original=[];
- stage.traverse(o=>{if(o.isMesh&&o.userData.pilot==='furnishing'){
+ bedHost.traverse(o=>{if(o.isMesh&&o.userData.pilot==='furnishing'){
   const p=new T.Box3().setFromObject(o,true).getCenter(new T.Vector3());
   if(Math.abs(p.x-r.bed[0])<1e-5&&Math.abs(p.z-r.bed[1])<1e-5)original.push(o);
  }});

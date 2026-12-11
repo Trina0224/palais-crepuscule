@@ -4,6 +4,7 @@ import {test} from 'node:test';
 import * as T from 'three';
 import {makeWalk5F,walk5FConfig} from '../src/walk-5f.mjs';
 import {bathFitC01,buildBathFitC01} from '../src/bath-fit-c01-5f.mjs';
+import {buildSharedGuest5F,makeSharedGuest5F} from '../src/shared-guest-5f.mjs';
 import {makeLobbyC01} from '../src/lobby-c01-5f.mjs';
 import {makeWalkC02} from '../src/walk-c02-5f.mjs';
 import {buildRoomFitC02} from '../src/room-fit-c02-5f.mjs';
@@ -25,7 +26,7 @@ const B=new Function('T',`
  ${region('/* BEGIN GENERATED ROOM DATA */','/* END GENERATED ROOM DATA */')}
  const trial=buildConnected5F(T,section5F,elevatorCore,eastFacade,levels,legacyWingCBlock,{box,mesh,mat});
  scene.updateMatrixWorld(true);trial.updateMatrixWorld(true);
- return {trial,makeLobbyC01,buildBathFitC01,bathFitC01,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
+ return {trial,makeLobbyC01,buildSharedGuest5F,makeSharedGuest5F,buildBathFitC01,bathFitC01,bathStudy5F,buildBathStudy5F,buildBathC02,buildRoomFitC02,makeWalkC02,makeWalk5F,walk5FConfig,section5F,eastFacade,legacyWingCBlock,buildConnected5F,elevatorCore,levels,helpers:{box,mesh,mat}};
  `)(T);
 const {trial,section5F:s,eastFacade}=B;
 
@@ -423,4 +424,63 @@ test('C-01 fitted fixture collision gate refuses moved hardware or missing suppo
  assert.throws(make,/full native support and clearance/);plug.removeFromParent();
  const slab=gather(g,o=>o.userData.pilot==='slab').find(o=>box(o).containsPoint(new T.Vector3(15.0,y-.12,8.6)));
  assert(slab);slab.removeFromParent();assert.throws(make,/original disjoint native slab union/);
+});
+
+const sharedFixture=()=>{
+ const native=makeBase(),stage=B.buildSharedGuest5F(T,s,native,opts,B.bathFitC01);
+ return {native,stage,run:()=>B.makeSharedGuest5F(T,stage,s,B.elevatorCore,walk5FConfig,opts,B.bathFitC01)};
+};
+test('both rooms walk out and back through separate doors on exactly one native 5F assembly',()=>{
+ assert.equal(B.buildSharedGuest5F.toString(),buildSharedGuest5F.toString());
+ assert.equal(B.makeSharedGuest5F.toString(),makeSharedGuest5F.toString());
+ const {native,stage,run}=sharedFixture(),shared=run();
+ assert.deepEqual(stage.children,[native,stage.userData.a,stage.userData.b]);
+ assert.equal(new Set(stage.children).size,3);
+ const slabs=gather(stage,o=>(o.userData.core??o.userData.pilot)==='slab');
+ assert.equal(slabs.length,9);
+ const boxes=slabs.map(box);close(boxes.reduce((q,b)=>q+(b.max.x-b.min.x)*(b.max.z-b.min.z),0),391.20);
+ const parties=gather(stage,o=>o.userData.pilot==='room separation'&&Math.abs(o.position.z-s.rooms[1].z0)<1e-6);
+ assert.equal(parties.length,1);
+ assert.equal(gather(stage,o=>o.userData.bathRole==='closed chase reservation').length,1);
+ assert.equal(gather(stage,o=>o.userData.bathC02==='sealed reserve').length,1);
+ assert.equal(gather(stage,o=>o.userData.pilot==='furnishing').length,1);
+ for(const name of ['king bed','sliding wardrobe','guest service console','C-01 shower, vanity and WC'])assert(stage.getObjectByName(name));
+ for(const r of Object.values(shared.routes))for(const [a,b,c,d] of r.supportSweep)
+  for(let i=0;i<=24;i++)for(let j=0;j<=12;j++)
+   close(hits(slabs,a+(b-a)*i/24,y+.25,c+(d-c)*j/12,0,-1,.4)[0]?.point.y,y);
+ let world=shared.routes['C-01'],p=world.spawn;
+ assert(shared.canSwitch(p));
+ const hold=(dx,dz)=>{for(let k=0;k<12;k++)p=world.step(p,dx,dz);assert(world.allowed(p.x,p.z));};
+ hold(0,3);hold(3,0);hold(0,3);hold(-3,0);
+ hold(0,3);hold(3,0);hold(0,3);assert(p.x>15.20&&p.z>=8.87);
+ assert(!shared.canSwitch(p)&&!world.allowed(15.35,14.90));
+ hold(0,-3);hold(3,0);hold(0,-3);hold(-3,0);hold(0,-3);
+ assert(shared.canSwitch(p)&&p.z<-7.52);
+ const pos=p;world=shared.routes['C-02'];assert.equal(p,pos);assert(world.allowed(p.x,p.z));
+ hold(0,3);assert(p.z>12.50&&p.z<=12.591);
+ hold(3,0);assert(p.x>17.48&&p.x<=17.561);
+ hold(0,3);hold(-3,0);assert(p.x>15.01&&p.x<15.10&&p.z>15.16&&p.z<=15.241);
+ hold(0,3);assert(p.z>18.56&&p.z<=18.651);
+ assert(!shared.canSwitch(p)&&!world.allowed(15.50,5.95)&&!world.allowed(14.12,18.2));
+ hold(0,-3);hold(3,0);hold(0,-3);hold(-3,0);hold(0,-3);
+ assert(shared.canSwitch(p)&&p.z<-7.52);
+ for(const r of Object.values(shared.routes))for(const q of B.elevatorCore.shafts)assert(!r.allowed(q.center,q.front-.25));
+});
+test('shared guard rejects a second structure, outside slab, either door plug, moved fixture, shared-wall or reserve change',()=>{
+ const t=sharedFixture(),{stage,native,run}=t;
+ const overlay=makeBase();stage.add(overlay);assert.throws(run,/exactly one native assembly/);overlay.removeFromParent();
+ const slab=gather(native,o=>o.userData.pilot==='slab')[0],duplicate=slab.clone();
+ stage.userData.a.add(duplicate);assert.throws(run,/no overlaid floor/);duplicate.removeFromParent();
+ const parent=slab.parent;slab.removeFromParent();assert.throws(run,/exactly nine base slabs/);parent.add(slab);
+ const plug=new T.Mesh(new T.BoxGeometry(.12,2.15,.05));
+ plug.position.set(opts.east-.10,y+1.075,opts.doorZ);stage.userData.a.add(plug);
+ assert.throws(run,/full native support and clearance/);plug.removeFromParent();
+ plug.position.set(16.35,y+1.075,14.90);stage.userData.b.add(plug);
+ assert.throws(run,/full support or clearance/);plug.removeFromParent();
+ const counter=stage.getObjectByName('vanity counter');counter.position.x+=.39;
+ assert.throws(run,/full native support and clearance/);counter.position.x-=.39;
+ const wall=gather(native,o=>o.userData.pilot==='room separation'&&Math.abs(o.position.z-s.rooms[1].z0)<1e-6)[0],wp=wall.parent;
+ wall.removeFromParent();assert.throws(run,/shared room wall/);wp.add(wall);
+ const reserved=stage.userData.b.children.find(o=>o.userData.bathC02==='sealed reserve');
+ reserved.position.z-=.30;assert.throws(run,/sealed reserve changed/);
 });

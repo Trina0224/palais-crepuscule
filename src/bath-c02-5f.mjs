@@ -6,8 +6,11 @@ export function buildBathC02(T,s,base){
  if(y!==20||Math.abs(west-13.74)>1e-5||Math.abs(south-19.26)>1e-5||
     room.door!==12.25||s.doorWidth!==1.6||s.landing.door!==12.15||s.routeWidth!==1.20)
     throw Error('5F C-02 room or corridor anchor changed');
- const group=new T.Group();group.name='5F-C-02 independent native bathroom study';group.visible=false;group.add(base);base.visible=true;
- base.traverse(o=>{if(o.userData.pilot==='route'||o.userData.core==='route'||o.userData.core==='route-joint')o.visible=false;});
+ const group=new T.Group();group.name='5F-C-02 independent native bathroom study';group.visible=false;
+ if(base){
+  group.add(base);base.visible=true;
+  base.traverse(o=>{if(o.userData.pilot==='route'||o.userData.core==='route'||o.userData.core==='route-joint')o.visible=false;});
+ }
  const m=c=>new T.MeshStandardMaterial({color:c,roughness:.82});
  const wall=m(0x95b5b1), jamb=m(0x79a59f), tile=m(0x9eaaa0),wet=m(0x789895);
  const wood=m(0x8c6251),marble=m(0xe2cab5),chaseRed=m(0xb96e73);

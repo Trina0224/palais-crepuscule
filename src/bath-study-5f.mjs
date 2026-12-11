@@ -13,8 +13,10 @@ export function buildBathStudy5F(T,s,opts,base){
  if(!(north+wall<lo&&hi<south&&height>doorHeight&&east-wall>west&&endX>west+routeWidth/2&&chase.west>=west&&chase.east<east-wall&&chase.north>hi&&chase.south<=south&&routeWidth<doorWidth))throw Error('Bathroom study geometry out of bounds');
  const group=new T.Group();group.name='5F-C-01 bathroom and service chase study';group.visible=false;
  // The native scene is a newly built specimen, not the existing joined/walk scene.
- base.visible=true;group.add(base);
- base.traverse(o=>{if(o.userData.pilot==='route'||o.userData.core==='route'||o.userData.core==='route-joint')o.visible=false;});
+ if(base){
+  base.visible=true;group.add(base);
+  base.traverse(o=>{if(o.userData.pilot==='route'||o.userData.core==='route'||o.userData.core==='route-joint')o.visible=false;});
+ }
  const wallMat=new T.MeshStandardMaterial({color:0x8eb7b7,roughness:.82});
  const chaseMat=new T.MeshStandardMaterial({color:0xa1646d,roughness:.68});
  const wetMat=new T.MeshStandardMaterial({color:0x94b6af,roughness:.89});

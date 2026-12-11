@@ -1,9 +1,9 @@
 // Independent bounded C-02 walk. The input is the exact rendered C-02
 // scene; painted/drawn footprint meshes cannot support or block the player.
-export function makeWalkC02(T,trial,s,config,lobby=null){
+export function makeWalkC02(T,trial,s,config,lobby=null,shared=false){
  const room=s.rooms.find(r=>r.id==='5F-C-02'), y=s.base;
  const {radius,height,maxStep}=config, x0=s.landing.door, start={x:x0,z:lobby?.hallTurn??room?.door};
- if(trial.userData.room!==room?.id||y!==20||radius!==.26||room.door!==12.25||maxStep<=0||maxStep>.08)
+ if((shared?!lobby||!trial.userData.sharedRooms?.includes(room?.id):trial.userData.room!==room?.id)||y!==20||radius!==.26||room.door!==12.25||maxStep<=0||maxStep>.08)
   throw Error('Unexpected C-02 walk anchors');
  const floors=[], blockers=[], parties=[];
  // The lobby mode must stop inside the doorway lane even if W is held
@@ -11,6 +11,13 @@ export function makeWalkC02(T,trial,s,config,lobby=null){
  // corridor, so a long press toward the west cannot strand the avatar.
  const zones=[[x0-(lobby ? .60 : .65),s.roomWest+.09,room.door-.90,room.door+(lobby ? .60 : .90)],
     [s.roomWest,s.roomEast,room.z0+s.partition/2,room.z1-s.partition/2]];
+ const sharedSweep=shared?[
+  [x0-.60,17.82,room.door-.60,room.door+.60],
+  [16.62,17.82,room.door-.60,15.50],
+  [14.76,17.82,14.30,15.50],
+  [14.76,15.96,14.30,18.91],
+ ]:null;
+ if(sharedSweep)zones.splice(0,zones.length,...sharedSweep);
  const approach=lobby?[x0-.60,x0+.60,lobby.hallTurn-.45,room.door+.60]:null;
  if(approach){
   if(lobby.guestAxis!==x0||lobby.hallTurn!==-7.45||lobby.routeWidth!==1.2||
@@ -27,7 +34,10 @@ export function makeWalkC02(T,trial,s,config,lobby=null){
  trial.traverse(o=>{
   if(!o.isMesh)return;
   const data=o.userData,deck=data.pilot==='slab'||data.core==='slab';
-  if(!deck&&!wall.has(data.pilot)&&!bath.has(data.bathC02)&&!core.has(data.core)&&data.roomFitC02!=='solid')return;
+  const marking=['route','route-joint','room-interface','sill','room to bath guide','turn envelope','bath floor finish','shower finish','use area','guest route','finish'];
+  const label=data.core??data.pilot??data.bathC02??data.bathRole??data.bathFitC01??data.roomFitC02;
+  if(shared?(marking.includes(label)||label?.endsWith(' floor')||data.roomFitC02==='guide'):
+     !deck&&!wall.has(data.pilot)&&!bath.has(data.bathC02)&&!core.has(data.core)&&data.roomFitC02!=='solid')return;
   const {min,max}=new T.Box3().setFromObject(o,true);
   const rect=[min.x,max.x,min.z,max.z];
   if(data.pilot==='room separation')parties.push(rect);
@@ -35,7 +45,7 @@ export function makeWalkC02(T,trial,s,config,lobby=null){
    const e=o.matrixWorld.elements;
    // Bounding rectangles are exact only for authored axis-aligned box slabs.
    if(o.geometry.type==='BoxGeometry'&&[1,2,4,6,8,9].every(i=>Math.abs(e[i])<eps)&&Math.abs(max.y-y)<1e-5&&min.y<y-eps)floors.push(rect);
-  }else if(max.y>y+eps&&min.y<y+height+.18)blockers.push(rect);
+  }else if(max.y>y+eps&&min.y<y+(shared?2.10:height+.18))blockers.push(rect);
  });
  const covers=(parts,l,r,n,b)=>{
   const near=parts.filter(([x,X,z,Z])=>x<r&&X>l&&z<b&&Z>n);
@@ -55,7 +65,7 @@ export function makeWalkC02(T,trial,s,config,lobby=null){
   const z=room.z0;
   if(parties.filter(([a,b,n,S])=>a<=s.roomWest+s.partition/2+1e-5&&b>=s.roomEast-1e-5&&n<z&&z<S).length!==1)
    throw Error('C-02 common party wall must remain one physical mesh');
-  if(!covers(floors,...approach)||blockers.some(o=>positive(o,approach)))
+  if([approach,...(sharedSweep??[])].some(r=>!covers(floors,...r)||blockers.some(o=>positive(o,r))))
    throw Error('C-02 lobby 1.20m approach lacks full support or clearance');
  }
  const allowed=(x,z)=>{
@@ -79,5 +89,5 @@ export function makeWalkC02(T,trial,s,config,lobby=null){
   }
   return {x,z};
  };
- return {spawn:start,allowed,step};
+ return {spawn:start,allowed,step,...(sharedSweep?{supportSweep:[approach,...sharedSweep]}:{})};
 }
