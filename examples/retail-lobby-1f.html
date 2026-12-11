@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palais | 圓樓 1F 精品迎賓</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.4 system-ui;background:#e6e5de;color:#263533}
+body{margin:0;min-height:100dvh;display:grid;grid-template-rows:auto minmax(335px,1fr) auto}
+header,footer{padding:.75rem 1.25rem;background:#f5f3eb}
+header{border-bottom:1px solid #b9b8ad} footer{border-top:1px solid #b9b8ad}
+h1{font:clamp(1.4rem,4vw,2.3rem) Georgia,serif;margin:.15rem 0 .45rem}
+small{letter-spacing:.12em;color:#4b665d}p{margin:.15rem 0}
+#panel{min-height:335px;position:relative}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+nav{display:flex;flex-wrap:wrap;gap:.42rem}
+button{background:#f8f6f0;color:#273937;border:1px solid #78897e;padding:.42rem .65rem;border-radius:.3rem;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#365b50;color:white} button[disabled]{opacity:.48;cursor:default}button:focus-visible{outline:2px solid #235546;outline-offset:2px}
+#label{font-weight:650} .note{font-size:.88rem}
+@media(max-width:530px){header,footer{padding:.55rem .8rem}button{padding:.38rem .56rem}}
+</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+<body>
+<header><small>Palais du Crépuscule · Building 2</small><h1>圓樓 1F 精品迎賓</h1>
+<nav aria-label="視角及導覽"><button id="plan">平面</button><button id="orbit">斜視</button><button id="enter">沿路導覽</button><button id="back">往回一步</button><button id="next">前進一步</button></nav>
+</header>
+<main id="panel" aria-label="一樓圓樓百貨獨立試件"></main>
+<footer><p id="label" aria-live="polite">全層視圖</p><p class="note">戶外前庭 → 入口 → 迎賓 → 中庭導覽 → 休息區；可按往回一步沿原路返回。</p><p class="note">獨立試件，尚未接上飯店外觀、街道或 2F。導覽沿既定路線，非自由步行。</p></footer>
+<script type="module">
+import * as T from 'three';
+import {RETAIL_LOBBY as R,buildRetailLobby1F,retailLegLengths,retailRoutePoint} from '../src/retail-lobby-1f.mjs';
+const pane=document.querySelector('#panel'), label=document.querySelector('#label');
+const scene=new T.Scene();
+scene.add(new T.HemisphereLight(0xfff7e8,0x859087,2.7));
+const sun=new T.DirectionalLight(0xfff4db,2.65);sun.position.set(-14,26,28);scene.add(sun);
+scene.background=new T.Color(0xbecac2);
+const specimen=buildRetailLobby1F();scene.add(specimen.root);
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});pane.append(renderer.domElement);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const ortho=new T.OrthographicCamera(-1,1,1,-1,.1,130),person=new T.PerspectiveCamera(63,1,.1,80);
+const world=(p,y)=>new T.Vector3(R.center[0]+p.x,y,R.center[1]+p.z);
+const distances=[0];retailLegLengths.forEach(d=>distances.push(distances.at(-1)+d));
+const controls=Object.fromEntries(['plan','orbit','enter','next','back'].map(id=>[id,document.querySelector('#'+id)]));
+let mode='plan',index=0,reached=0,dist=0,yaw=.60,frame=0,travel=1;
+function render(){
+ const aspect=Math.max(.05,pane.clientWidth/pane.clientHeight),full=mode!=='tour';
+ for(const key of ['plan','orbit','enter'])controls[key].setAttribute('aria-pressed',String(mode===(key==='enter'?'tour':key)));
+ controls.next.disabled=full||index===distances.length-1;
+ controls.back.disabled=full||index===0;
+ pane.dataset.mode=mode;pane.dataset.stop=full?'none':R.stops[reached].id;
+ if(full){
+  const size=21*Math.max(1,1/aspect);
+  Object.assign(ortho,{left:-size*aspect,right:size*aspect,top:size,bottom:-size});
+  const focus=world({x:0,z:2},0);
+  ortho.up.set(0,1,0);
+  if(mode==='plan'){ortho.position.copy(world({x:0,z:2},43));ortho.up.set(0,0,-1);}
+  else ortho.position.set(focus.x+31*Math.sin(yaw),26,focus.z+31*Math.cos(yaw));
+  ortho.lookAt(focus);ortho.updateProjectionMatrix();renderer.render(scene,ortho);
+  label.textContent=mode==='plan'?'全層視圖 · Y=0':'斜視 · 前庭、入口、挑空、四周採光帶';
+ }else{
+  person.aspect=aspect;person.updateProjectionMatrix();
+  const p=retailRoutePoint(dist);
+  const dir=retailRoutePoint(dist+travel*.015);
+  const stationary=Math.abs(dist-distances[reached])<.01;
+  const gaze={welcome:{x:2.75,z:5.4},orientation:{x:1.97,z:.55},seat:{x:-6.2,z:4.7}};
+  person.position.copy(world(p,1.55));
+  person.lookAt(world(stationary&&gaze[R.stops[reached].id]||{x:p.x+dir.dx*travel*4,z:p.z+dir.dz*travel*4},1.34));
+  renderer.render(scene,person);
+  label.textContent=R.stops[reached].label;
+ }
+}
+function arrive(i){
+ index=i;cancelAnimationFrame(frame);
+ const start=dist,end=distances[i],t0=performance.now();travel=end>=start?1:-1;
+ const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?1:Math.min(650,150+Math.abs(end-start)*55);
+ function go(now){
+  const t=Math.min(1,(now-t0)/duration);dist=start+(end-start)*t;
+  if(t===1)reached=i;
+  render();if(t<1)frame=requestAnimationFrame(go);
+ }
+ frame=requestAnimationFrame(go);
+}
+for(const key of ['plan','orbit','enter'])controls[key].onclick=()=>{
+ cancelAnimationFrame(frame);mode=key==='enter'?'tour':key;dist=0;index=reached=0;travel=1;render();
+};
+controls.next.onclick=()=>{if(mode==='tour'&&index<distances.length-1)arrive(index+1);};
+controls.back.onclick=()=>{if(mode==='tour'&&index>0)arrive(index-1);};
+new ResizeObserver(()=>{renderer.setSize(pane.clientWidth,pane.clientHeight,false);render();}).observe(pane);
+renderer.domElement.onpointerdown=e=>renderer.domElement.setPointerCapture(e.pointerId);
+renderer.domElement.onpointermove=e=>{if(mode==='orbit'&&renderer.domElement.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.008;render();}};
+</script></body></html>
