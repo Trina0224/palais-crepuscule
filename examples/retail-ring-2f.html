@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palais ｜ 2F 圓樓精品百貨試件</title>
+<style>
+:root{color-scheme:dark;--gold:#eac892;--silk:#f4ead9;--shade:#261820;background:#20151b;color:var(--silk);font:16px/1.4 system-ui,sans-serif}
+*{box-sizing:border-box} body{margin:0;min-height:100dvh} main{min-height:100dvh;display:grid;grid-template-rows:auto minmax(320px,1fr) auto} header,footer{padding:.85rem 1.5rem;background:var(--shade)} h1{font:clamp(1.25rem,4.6vw,2.15rem)/1.12 Georgia,serif;margin:.16rem 0 .45rem} p{margin:.3rem 0} small{color:var(--gold);letter-spacing:.075rem} #scene{min-height:320px;position:relative} canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none} nav{display:flex;flex-wrap:wrap;gap:.5rem;margin:.72rem 0} button{font:inherit;color:var(--silk);border:1px solid #947959;border-radius:.3rem;padding:.38rem .7rem;background:#43323a;cursor:pointer} button:focus-visible{outline:2px solid var(--gold);outline-offset:2px} [aria-pressed=true]{background:#71512c} footer p{font-size:.9rem} #shop-label{position:absolute;left:1.5rem;bottom:1rem;padding:.5rem .7rem;background:#20151bee;border:1px solid #947959;color:var(--gold);pointer-events:none} @media(max-width:550px){header,footer{padding:.65rem .85rem} #shop-label{left:.8rem;bottom:.5rem}}
+</style>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js"}}</script>
+</head>
+<body>
+<main>
+<header>
+ <small>Palais du Crépuscule · 建築試件</small>
+ <h1>2F 圓樓精品百貨</h1>
+ <nav aria-label="視角"><button id="plan">平面</button><button id="orbit">斜視</button><button id="rotate">旋轉 45°</button></nav>
+ <nav id="shops" aria-label="精品區"></nav>
+</header>
+<section id="scene" aria-label="環形走廊、挑空中庭與四個精品展示區"><output id="shop-label" aria-live="polite">全層視圖</output></section>
+<footer><p>金色：2.20 m 環廊。深紅內欄：中庭挑空。青色入門導線：精品展間。</p><p>獨立原尺度試件。沒有樓層連接、步行或正式站變更。</p></footer>
+</main>
+<script type="module">
+import * as T from 'three';
+import {RETAIL as R,buildRetailSpecimen,shops,point} from '../src/retail-ring-2f.mjs';
+const pane=document.querySelector('#scene'), label=document.querySelector('#shop-label');
+const scene=new T.Scene();scene.background=new T.Color(0x271a24);
+const {root}=buildRetailSpecimen();scene.add(root,new T.HemisphereLight(0xffeee3,0x79666a,2.8));
+const sun=new T.DirectionalLight(0xffe5bd,2.45);sun.position.set(-15,40,13);scene.add(sun);
+const renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));pane.prepend(renderer.domElement);
+const cam=new T.OrthographicCamera(-1,1,1,-1,.1,130);
+let mode='plan',focus=null,azimuth=-.62;const buttons={};
+function show(){
+ const aspect=Math.max(.01,pane.clientWidth/pane.clientHeight);
+ const size=(focus?5.8:18.2)*Math.max(1,1/aspect);
+ Object.assign(cam,{left:-size*aspect,right:size*aspect,top:size,bottom:-size});
+ const [x,z]=focus?point(12.15,focus.angle):R.center;
+ cam.up.set(0,1,0);
+ if(mode==='plan'){
+  cam.position.set(x,R.y+42,z);cam.up.set(Math.sin(azimuth),0,-Math.cos(azimuth));
+ }else cam.position.set(x+34*Math.sin(azimuth),R.y+27,z+34*Math.cos(azimuth));
+ cam.lookAt(x,R.y+.15,z);cam.updateProjectionMatrix();renderer.render(scene,cam);
+ label.value=focus?focus.id+'｜'+focus.label:'全層視圖';
+ for(const [id,button] of Object.entries(buttons))button.setAttribute('aria-pressed',String(focus?.id===id));
+ for(const id of ['plan','orbit'])document.querySelector('#'+id).setAttribute('aria-pressed',String(mode===id));
+ pane.dataset.view=mode;pane.dataset.focus=focus?.id??'all';
+}
+new ResizeObserver(()=>{renderer.setSize(pane.clientWidth,pane.clientHeight,false);show();}).observe(pane);
+for(const id of ['plan','orbit'])document.querySelector('#'+id).onclick=()=>{mode=id;focus=null;show();};
+document.querySelector('#rotate').onclick=()=>{azimuth+=Math.PI/4;show();};
+for(const shop of shops){
+ const button=document.createElement('button');button.textContent=shop.label;button.type='button';
+ button.onclick=()=>{focus=focus===shop?null:shop;show();};
+ buttons[shop.id]=button;document.querySelector('#shops').append(button);
+}
+renderer.domElement.addEventListener('pointerdown',e=>{renderer.domElement.setPointerCapture(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(renderer.domElement.hasPointerCapture(e.pointerId)){azimuth+=e.movementX*.007;show();}});
+</script>
+</body>
+</html>
