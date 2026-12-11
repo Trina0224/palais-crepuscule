@@ -1,0 +1,613 @@
+{
+  "aperture": {
+    "prototypeOnly": true,
+    "outerRadius": 15.2,
+    "innerRadius": 14.92,
+    "head": 3.2,
+    "openingSectors": 6,
+    "scopedDecorationMask": {
+      "localsAbsoluteXMax": 3.2,
+      "zMin": 14.8,
+      "zMax": 16,
+      "yMax": 3.2
+    },
+    "casts": 208,
+    "otherMeshBlockers": 0,
+    "replacementShellBlockers": 0,
+    "flankControls": 6,
+    "headControls": 3
+  },
+  "workerSHA256": "7f6f7542c03561c9f7ded428069bece88cb903a38225f91d27caf3b8d88cbf23",
+  "geometryVerticesAreRemapped": true,
+  "solidWorldBounds": [
+    [
+      -23,
+      0,
+      -29.38179
+    ],
+    [
+      7.4,
+      15,
+      1.01821
+    ]
+  ],
+  "groundWorldBounds": [
+    [
+      -120,
+      -0.3,
+      -120
+    ],
+    [
+      120,
+      -0.1,
+      120
+    ]
+  ],
+  "exactMeshCount": 12850,
+  "lateral": 1.8,
+  "verticalHeights": [
+    0.025,
+    0.15,
+    0.25,
+    0.375,
+    0.48,
+    0.6,
+    0.75,
+    0.9,
+    1.05,
+    1.2,
+    1.35,
+    1.5,
+    1.65,
+    1.8,
+    1.95,
+    2.1
+  ],
+  "rayInterval": [
+    20.5,
+    5.4
+  ],
+  "plusZ": {
+    "azimuth": 90,
+    "casts": 208,
+    "first": {
+      "podiumDetail:torus": {
+        "count": 26,
+        "min": 15.33012,
+        "max": 15.4
+      },
+      "podiumDetail:BoxGeometry": {
+        "count": 56,
+        "min": 15.455,
+        "max": 15.7725
+      },
+      "podiumDetail:ShapeGeometry": {
+        "count": 100,
+        "min": 15.32,
+        "max": 15.32
+      }
+    },
+    "outside": {
+      "podiumDetail:torus": {
+        "count": 39,
+        "min": 15.33012,
+        "max": 15.4
+      },
+      "podiumDetail:BoxGeometry": {
+        "count": 62,
+        "min": 15.455,
+        "max": 15.7725
+      },
+      "podiumDetail:ShapeGeometry": {
+        "count": 110,
+        "min": 15.32,
+        "max": 15.32
+      }
+    },
+    "rotatedNearDoor": {
+      "podiumDetail:torus": {
+        "count": 39,
+        "min": 15.33012,
+        "max": 15.4
+      },
+      "podiumDetail:BoxGeometry": {
+        "count": 56,
+        "min": 15.455,
+        "max": 15.6
+      },
+      "podiumDetail:ShapeGeometry": {
+        "count": 110,
+        "min": 15.32,
+        "max": 15.32
+      }
+    },
+    "any": {
+      "podiumDetail:torus": {
+        "count": 39,
+        "min": 15.33012,
+        "max": 15.4
+      },
+      "podiumDetail:BoxGeometry": {
+        "count": 62,
+        "min": 15.455,
+        "max": 15.7725
+      },
+      "podiumDetail:ShapeGeometry": {
+        "count": 110,
+        "min": 15.32,
+        "max": 15.32
+      }
+    },
+    "nonPodium": {},
+    "free": 26,
+    "blocked": 182,
+    "rawBlocked": 208
+  },
+  "support": {
+    "radii": [
+      15.25,
+      20.5
+    ],
+    "total": 1378,
+    "noNativeSupportAtY0": 1378,
+    "firstBelow": {
+      "ground:BoxGeometry @ -0.1": 1378
+    }
+  },
+  "survey": [
+    {
+      "azimuth": 0,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:ExtrudeGeometry",
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry"
+      ],
+      "outside": [
+        "wing:ExtrudeGeometry",
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "wingTrim:BoxGeometry"
+      ]
+    },
+    {
+      "azimuth": 10,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 20,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 30,
+      "blocked": 201,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "wingTrim:BoxGeometry",
+        "podiumDetail:BoxGeometry",
+        "wingTrim:ShapeGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 40,
+      "blocked": 162,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 50,
+      "blocked": 140,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 60,
+      "blocked": 149,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 70,
+      "blocked": 160,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 80,
+      "blocked": 160,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 90,
+      "blocked": 182,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 100,
+      "blocked": 171,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 110,
+      "blocked": 171,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 120,
+      "blocked": 149,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 130,
+      "blocked": 129,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 140,
+      "blocked": 140,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 150,
+      "blocked": 149,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 160,
+      "blocked": 160,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 170,
+      "blocked": 160,
+      "rawBlocked": 208,
+      "nonPodium": [],
+      "outside": [
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 180,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "podiumDetail:BoxGeometry",
+        "podiumDetail:ShapeGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 190,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 200,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 210,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 220,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 230,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus",
+        "wing:BoxGeometry"
+      ]
+    },
+    {
+      "azimuth": 240,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 250,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ],
+      "outside": [
+        "wing:BoxGeometry",
+        "podiumDetail:torus",
+        "wingTrim:BoxGeometry",
+        "wingTrim:ShapeGeometry"
+      ]
+    },
+    {
+      "azimuth": 260,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 270,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 280,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 290,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 300,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 310,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 320,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 330,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 340,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus"
+      ]
+    },
+    {
+      "azimuth": 350,
+      "blocked": 208,
+      "rawBlocked": 208,
+      "nonPodium": [
+        "wing:BoxGeometry",
+        "wing:ExtrudeGeometry"
+      ],
+      "outside": [
+        "podiumDetail:torus",
+        "wing:ExtrudeGeometry",
+        "wing:BoxGeometry"
+      ]
+    }
+  ]
+}
