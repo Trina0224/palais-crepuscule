@@ -70,7 +70,7 @@ export function buildHotelArrival1F(T,wing,original,facade,roots,s,base,rec,buil
  const sign=add('hotel approach sign',[-25.42,-23.98,-13.045,-13.005],s.head+.04,s.head+.29,quietWood);
  if(typeof document!=='undefined'){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=112;
-  const cx=canvas.getContext('2d');cx.fillStyle='#6b5847';cx.fillRect(0,0,512,112);cx.fillStyle='#f0e9db';cx.font='bold 37px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('飯店入口  HOTEL',256,56,492);
+  const cx=canvas.getContext('2d');cx.fillStyle='#6b5847';cx.fillRect(0,0,512,112);cx.fillStyle='#f0e9db';cx.font='bold 37px system-ui';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('飯店側門  HOTEL SIDE',256,56,492);
   const tx=new T.CanvasTexture(canvas);tx.colorSpace=T.SRGBColorSpace;
   sign.material=[quietWood,quietWood,quietWood,quietWood,quietWood,new T.MeshBasicMaterial({map:tx,toneMapped:false})];
  }
