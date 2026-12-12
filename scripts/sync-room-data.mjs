@@ -12,6 +12,7 @@ import {grandArrivalSpec,grandRouteE,grandRouteContains,buildHotelGrandSpecimen}
 import {retailArrival1FSpec,buildRetailArrival1F} from '../src/retail-arrival-1f.mjs';
 import {retailStairSpec,buildRetailStair1F2F} from '../src/retail-stair-1f-2f.mjs';
 import {buildRetailReceiving2F} from '../src/retail-ring-receiving-2f.mjs';
+import {buildWestRetailGallery2F,prepareWestRetailWalk2F} from '../src/retail-gallery-west-2f.mjs';
 import {bathFitC01,buildBathFitC01} from '../src/bath-fit-c01-5f.mjs';
 import {makeLobbyC01} from '../src/lobby-c01-5f.mjs';
 import {makeWalkC02} from '../src/walk-c02-5f.mjs';
@@ -68,6 +69,8 @@ ${buildRetailArrival1F.toString()}
 const retailStairSpec=${JSON.stringify(retailStairSpec)};
 ${buildRetailStair1F2F.toString()}
 ${buildRetailReceiving2F.toString()}
+${buildWestRetailGallery2F.toString()}
+${prepareWestRetailWalk2F.toString()}
 ${unionArea6F.toString()}
 ${checkChase6F.toString()}
 ${buildReceiving6F.toString()}

@@ -3,7 +3,7 @@ export const retailStairSpec=Object.freeze({center:[-7.8,-14.181793068761735],
  tangent:[Math.sqrt(3)/2,.5],normal:[-.5,Math.sqrt(3)/2],headroom:2.10,
  rise:1/6,going:.27,flightSteps:18,clearWidth:1.34,uStart:-2.49,lowerV:2.44,upperV:4.12,halfWidth:.67,
  turnDepth:1.50,bridgeEnd:-7.15,foyer:[0,7.48],opening:[-1.84,.42],doorHead:2.4});
-export function buildRetailStair1F2F(T,stage,receiving,f=retailStairSpec){
+export function buildRetailStair1F2F(T,stage,receiving,f=retailStairSpec,west=null){
  const {root:foyer,world:old}=stage;
  if(!foyer||!old||!receiving?.root)throw Error('Retail stair datum missing');
  const root=new T.Group();root.name='Independent retail continuous 1F and 2F walk';
@@ -87,7 +87,7 @@ export function buildRetailStair1F2F(T,stage,receiving,f=retailStairSpec){
   for(const {range,top} of supports)if(inside(...range,u,v))set.push(top);
   // Only the verified west receiving lane is enabled, not the full ring.
   const finish=receiving.bounds?.stopU??-7.15;
-  if(inside(finish-.40,lo,f.upperV-w,f.upperV+w,u,v))set.push(6);
+  if(inside(finish-.40,lo,f.upperV-w,f.upperV+w,u,v)||west?.domain(x,z))set.push(6);
   return set;
  };
  const blocked=(x,z,y,extra=0)=>{
