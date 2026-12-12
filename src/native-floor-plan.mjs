@@ -1,0 +1,202 @@
+// Native metres / world XZ; never reads the enlarged structural layout mesh.
+export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stairs=null,receiving=null,jewelry=null,fragrance=null,grandHidden=[],grandSpec=null,sideSpec=null,retailSpec=null},level){
+ const supported=level===0||level===6;
+ const groups=[hotel,retail,stairs,receiving,jewelry,fragrance];
+ const facilities=new Map();
+ groups.forEach((g,i)=>g?.traverse(o=>facilities.set(o,i)));
+ const rows=[],shell=[],components=[],labels=[],built=[],shellBounds=[];
+ const fmt=value=>Math.round(value*100)/100;
+ const point=(qx,qz)=>[fmt(qx),fmt(qz)];
+ const xy=q=>point(q.x,q.z);
+ const poly=points=>points.length?'M'+points.map(q=>q.join(',')).join('L')+'Z':'';
+ const seg=q=>'M'+q[0].join(',')+'L'+q[1].join(',');
+ const worldBox=(o)=>{
+  const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
+  return g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+ };
+ const topPattern=[
+  /^(physical slab|exterior approach slab|grand (interior floor|vestibule stone|arrival plaza|exterior north path|exterior west path|rear return path))$/i,
+  /^Retail (entrance landing and lobby slab|front court slope from native grade)$/i,
+  /^(Retail (1F supported lobby tie|lower turning platform|lower stair tread 1))$/i,
+  /^2F (native annular receiving slab|upper bridge precise no-overlap seam)$/i
+ ];
+ const marks=level===0?[
+  ['concierge desk','飯店主大廳 · 接待'],
+  ['Retail welcome counter','圓樓精品百貨大廳 · 迎賓'],['Retail lower turning platform','百貨樓梯上 2F']
+ ]:level===6?[
+  ['2F upper bridge precise no-overlap seam','百貨樓梯下 1F'],
+  ['Gallery header','西側珠寶藝廊'],['Atelier header','西側香氛試香室']
+ ]:[];
+ const sourceByName=new Map();
+ const seen=new Set(), A=new T.Vector3(), B=new T.Vector3(), C=new T.Vector3();
+ function walk(root,fn){
+  if(!root)return;
+  root.updateWorldMatrix(true,true);
+  function visit(o){
+   if(o!==root&&!o.visible)return;
+   if(o.isMesh&&o.geometry?.attributes?.position?.count)fn(o);
+   for(const child of o.children)visit(child);
+  }
+  visit(root);
+ }
+ function triangleLoop(o,cb){
+  const {position}=o.geometry.attributes,idx=o.geometry.index;
+  const total=idx?.count??position.count,range=o.geometry.drawRange;
+  const min=Math.max(0,range.start),max=Math.min(total,range.start+range.count);
+  const renderRanges=Array.isArray(o.material)
+   ?o.geometry.groups.filter(g=>o.material[g.materialIndex]?.visible!==false&&o.material[g.materialIndex]).map(g=>[Math.max(min,g.start),Math.min(max,g.start+g.count)])
+   :o.material?.visible===false?[]:[[min,max]];
+  for(const [start,end] of renderRanges)for(let i=start;i+2<end;i+=3){
+   A.fromBufferAttribute(position,idx?idx.getX(i):i).applyMatrix4(o.matrixWorld);
+   B.fromBufferAttribute(position,idx?idx.getX(i+1):i+1).applyMatrix4(o.matrixWorld);
+   C.fromBufferAttribute(position,idx?idx.getX(i+2):i+2).applyMatrix4(o.matrixWorld);
+   cb(A,B,C);
+  }
+ }
+ function floor(o,group){
+  if(!supported||!topPattern[group]?.test(o.name))return;
+  if(level===0&&group===3||level===6&&group!==3)return;
+  const isRamp=/slope/i.test(o.name), isTread=/tread 1$/i.test(o.name);
+  const lo=level-(isRamp?.115:.00015),hi=level+(isTread?.167:.00015);
+  let path='';
+  triangleLoop(o,(a,b,c)=>{
+   if(Math.min(a.y,b.y,c.y)<lo||Math.max(a.y,b.y,c.y)>hi)return;
+   const upward=(b.z-a.z)*(c.x-a.x)-(b.x-a.x)*(c.z-a.z);
+   if(upward<1e-4)return;
+   const p=[xy(a),xy(b),xy(c)];path+=poly(p);built.push(...p);
+  });
+  if(path)rows.push({name:o.name,group:group===0?'hotel':'retail',path});
+ }
+ function cut(o,y,output){
+  const b=worldBox(o);
+  if(b.min.y>y||b.max.y<y)return;
+  triangleLoop(o,(a,b,c)=>{
+   const pts=[];
+   for(const [f,t] of [[a,b],[b,c],[c,a]]){
+    if((f.y<=y&&t.y>y)||(t.y<=y&&f.y>y)){
+     const k=(y-f.y)/(t.y-f.y);
+     pts.push(point(f.x+(t.x-f.x)*k,f.z+(t.z-f.z)*k));
+    }
+   }
+   if(pts.length===2&&(pts[0][0]!==pts[1][0]||pts[0][1]!==pts[1][1]))output.push(pts);
+  });
+ }
+ for(const root of shells)walk(root,o=>{
+  if(seen.has(o)||facilities.has(o))return;
+  seen.add(o);cut(o,level+1.18,shell);
+  const b=worldBox(o);
+  shellBounds.push(point(b.min.x,b.min.z),point(b.max.x,b.max.z));
+ });
+ groups.forEach((g,i)=>walk(g,o=>{
+  if(seen.has(o))return;
+  seen.add(o);sourceByName.set(o.name,o);floor(o,i);
+  if(i===0&&/retained shell|native backing|^grand retained/i.test(o.name)){cut(o,level+1.18,shell);return;}
+  if(supported)cut(o,level+1.03,components);
+ }));
+ function mark(label,v){labels.push({id:labels.length+1,label,x:fmt(v.x),z:fmt(v.z)});}
+ if(level===0){
+  if(hotel&&grandSpec&&grandHidden.length){
+   const [a,b,back,front]=grandSpec.portal,inv=hotel.matrixWorld.clone().invert();
+   const facade=grandHidden.flatMap(o=>{
+    if(!o.isMesh||!o.geometry?.attributes?.position?.count)return [];
+    o.updateWorldMatrix(true,false);
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+    const r=o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld));
+    return r.min.x<a&&r.max.x>b&&r.min.y<.005&&r.max.y>grandSpec.portalHead&&r.max.z>back&&r.max.z<front?[r.max.z]:[];
+   });
+   if(facade.length===1)mark('飯店正門',hotel.localToWorld(new T.Vector3((a+b)/2,0,facade[0])));
+  }
+  if(hotel&&sideSpec){
+   const [x,X,z]=sideSpec.opening;
+   mark('飯店側門',hotel.localToWorld(new T.Vector3((x+X)/2,0,z)));
+  }
+  if(retail&&retailSpec)mark('圓樓精品百貨入口',retail.localToWorld(new T.Vector3(0,0,retailSpec.radius)));
+ }
+ for(const [name,label] of marks){
+  const o=sourceByName.get(name);if(!o)continue;
+  const v=worldBox(o).getCenter(new T.Vector3());
+  if(!Number.isFinite(v.x)||!Number.isFinite(v.z))continue;
+  mark(label,v);
+ }
+ function bounds(points,pad){
+  if(!points.length)return [-24,-24,48,48];
+  let x=Infinity,z=Infinity,X=-Infinity,Z=-Infinity;
+  for(const [a,b] of points){x=Math.min(x,a);z=Math.min(z,b);X=Math.max(X,a);Z=Math.max(Z,b);}
+  return [fmt(x-pad),fmt(z-pad),fmt(Math.max(20,X-x+2*pad)),fmt(Math.max(20,Z-z+2*pad))];
+ }
+ const chosen=[...shell.flat(),...built,...components.flat()];
+ // Stable exterior datum: the whole native wing/podium extent is never zoomed to a single room.
+ const overview=level>=0?bounds([...shellBounds,...chosen],3):bounds([],0);
+ return {
+  overview,detail:built.length?bounds(built,3):overview,
+  floors:rows,shell:shell.map(seg).join(''),components:components.map(seg).join(''),labels,
+  nativeFloor:rows.length>0,nativeSection:shell.length>0||components.length>0,
+ };
+}
+
+export function mountNativeFloorPlan({T,readScene,levels,opener,physicalTop,openLegacy,canOpen,onOpen}){
+ const dialog=document.createElement('dialog');
+ dialog.id='nativePlan';
+ dialog.setAttribute('aria-labelledby','nativePlanTitle');
+ dialog.innerHTML=`
+ <header><div><h2 id="nativePlanTitle">樓層平面圖 · 依實景</h2><p>從目前 3D 模型取原尺度剖面</p></div><button type="button" id="nativePlanClose" aria-label="關閉平面圖">關閉</button></header>
+ <div class="nativePlanToolbar"><label for="nativePlanFloor">樓層</label><select id="nativePlanFloor"></select>
+ <button type="button" id="nativePlanFocus">已建區近看</button><button type="button" id="nativePlanTop">3D 外觀俯視</button>
+ <button type="button" id="nativePlanLegacy">結構規劃草圖（舊比例）</button></div>
+ <div class="nativePlanBody">
+ <svg id="nativePlanDrawing" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="原尺度平面剖面"></svg>
+ <section class="nativePlanLegend"><p id="nativePlanStatus" role="status"></p><ul class="nativePlanSwatches"><li><i></i> 外殼剖線</li><li><i></i> 已建飯店地面</li><li><i></i> 已建百貨地面</li></ul><ol id="nativePlanLabels"></ol><p class="nativePlanNote">空白不是可通行區。此圖不表示整層已建。</p></section>
+ </div>`;
+ document.body.append(dialog);
+ const get=id=>dialog.querySelector('#'+id);
+ const select=get('nativePlanFloor'),drawing=get('nativePlanDrawing'),status=get('nativePlanStatus'),labels=get('nativePlanLabels'),focus=get('nativePlanFocus'),cache=new Map();
+ let detail=false;
+ for(const [id,y] of levels){
+  const option=document.createElement('option');option.value=id;option.textContent=id+' · '+y+' m';select.append(option);
+ }
+ select.value='1F';
+ function svg(tag,attrs,content){
+  const o=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,v] of Object.entries(attrs))o.setAttribute(k,v);
+  if(content!=null)o.textContent=content;
+  drawing.append(o);
+ }
+ function render(){
+  let p=cache.get(select.value);
+  const level=levels.find(x=>x[0]===select.value)?.[1]??0;
+  if(!p){p=projectNativeFloorPlan(T,readScene(),level);cache.set(select.value,p);}
+  const rect=detail?p.detail:p.overview;
+  drawing.setAttribute('viewBox',rect.join(' '));drawing.replaceChildren();
+  drawing.dataset.floor=select.value;drawing.dataset.hasBuiltFloor=String(p.nativeFloor);
+  focus.hidden=!p.nativeFloor;focus.textContent=detail?'回到全棟':'已建區近看';
+  focus.setAttribute('aria-pressed',String(detail));
+  labels.replaceChildren();
+  if(p.nativeFloor)status.textContent=select.value+'：著色範圍是實際已建地面，淺色剖線為本層模型外殼或隔間。';
+  else if(p.nativeSection)status.textContent=select.value+'：目前只標出 3D 外殼剖面，沒有把規劃草圖當成樓板或房間。';
+  else status.textContent=select.value+'：目前 3D 實景沒有可供繪製的本層幾何；舊比例草圖可另開查看。';
+  if(!p.nativeSection&&!p.nativeFloor){svg('text',{x:0,y:0,'text-anchor':'middle','font-size':3.0,fill:'#cbd0c8'},'本層尚無實景平面');return;}
+  if(p.shell)svg('path',{d:p.shell,fill:'none',stroke:'#a9b4a8','stroke-width':.26,'stroke-linecap':'round','data-plan-layer':'native-shell'});
+  for(const f of p.floors)svg('path',{d:f.path,fill:f.group==='hotel'?'#bd9866':'#639887','data-plan-layer':f.group,'data-mesh':f.name});
+  if(p.components)svg('path',{d:p.components,fill:'none',stroke:'#e5e5ca','stroke-width':.13,'data-plan-layer':'modeled-components'});
+  for(const l of p.labels){
+   svg('circle',{cx:l.x,cy:l.z,r:1.09,fill:'#111b16',stroke:'#f3e8c5','stroke-width':.17});
+   svg('text',{x:l.x,y:l.z+.41,'text-anchor':'middle','font-size':1.24,fill:'#fff4d4','font-weight':700},l.id);
+   const row=document.createElement('li');row.textContent=l.label;labels.append(row);
+  }
+  const [x,z,W,H]=rect,originX=x+2,originZ=z+H-2;
+  svg('path',{d:'M'+originX+','+originZ+'h5m-5,-.36v.72m5,-.72v.72',stroke:'#d8dbd1','stroke-width':.19,fill:'none'});
+  svg('text',{x:originX+5.7,y:originZ+.36,'font-size':1,fill:'#d8dbd1'},'5 m');
+ }
+ select.onchange=()=>{detail=false;render();};
+ focus.onclick=()=>{detail=!detail;render();};
+ get('nativePlanClose').onclick=()=>dialog.close();
+ get('nativePlanTop').onclick=()=>{dialog.close();physicalTop();};
+ get('nativePlanLegacy').onclick=()=>{dialog.close();openLegacy();};
+ dialog.addEventListener('close',()=>opener.focus());
+ dialog.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dialog.close();return;}
+  if(/^(?:[wasdqe]|Arrow.+)$/i.test(e.key))e.stopPropagation();
+ });
+ opener.onclick=()=>{if(!canOpen()||dialog.open)return;onOpen();detail=false;render();dialog.showModal();select.focus();};
+ return dialog;
+}

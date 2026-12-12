@@ -1,0 +1,312 @@
+{
+  "base": "33ac7883cab28fcd725dcfdff3b64fccfe1c909a",
+  "sha256": "ad90efaeb3c90cd19b42c637a260f4554f9ddbf2fcdcb160d1f558158051f571",
+  "scaleRaw": 3,
+  "legacyDoorModeButtons": [
+    "walkHotelGrand1F",
+    "walkHotelArrival1F",
+    "walkRetailArrival1F"
+  ],
+  "levels": [
+    {
+      "id": "B1",
+      "y": -6,
+      "plan": [
+        -145,
+        95,
+        -145,
+        85
+      ],
+      "planMapped": [
+        -48.333,
+        31.667,
+        -48.333,
+        28.333
+      ],
+      "outerMassSection": null,
+      "roofBelowSample": null,
+      "planNetArea": 54246
+    },
+    {
+      "id": "1F",
+      "y": 0,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 14891.788
+    },
+    {
+      "id": "2F",
+      "y": 6,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 12586.048
+    },
+    {
+      "id": "3F",
+      "y": 10.5,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 12586.048
+    },
+    {
+      "id": "4F",
+      "y": 15,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 14796.85
+    },
+    {
+      "id": "5F",
+      "y": 20,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 8712.002
+    },
+    {
+      "id": "8F",
+      "y": 33.5,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 9552.002
+    },
+    {
+      "id": "9F",
+      "y": 38,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 9997.838
+    },
+    {
+      "id": "11F",
+      "y": 48,
+      "plan": [
+        -95.727,
+        66,
+        -132.775,
+        60
+      ],
+      "planMapped": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "outerMassSection": null,
+      "roofBelowSample": [
+        -31.909,
+        22,
+        -44.258,
+        20
+      ],
+      "planNetArea": 9997.838
+    }
+  ],
+  "circle": {
+    "center": [
+      -7.8,
+      -14.181793
+    ],
+    "planRawRadius": 45.6,
+    "normalizedRadius": 15.2,
+    "nativeRadius": 15.2
+  },
+  "native2F": {
+    "sampleRadius": 8.6,
+    "count": 192,
+    "planSupport": 192,
+    "actualReceivingSupport": 48,
+    "actualWalk": 23,
+    "planClaimsNativeDoesNot": 144
+  },
+  "voidComparison": {
+    "hotelPlanArea": 116.667,
+    "actualReceptionFootprintArea": 42.47,
+    "overlap": 28.83,
+    "approximateExtentOnSameWingAxes": [
+      -35,
+      -18.333,
+      -10,
+      -3
+    ],
+    "actualExtentOnSameWingAxes": [
+      -29.4,
+      -23.2,
+      -12.2,
+      -5.35
+    ],
+    "oldHoleCenter": [
+      -9.844,
+      -32.962
+    ],
+    "actual2FRetailHoleRadius": 6.666666666666667,
+    "old2F3FNoSlabAtBothCenters": true
+  },
+  "threshold": [
+    {
+      "id": "hotel-main",
+      "center": [
+        -28.228,
+        -15.287
+      ],
+      "clear": [
+        6.94,
+        10.5
+      ]
+    },
+    {
+      "id": "hotel-side",
+      "center": [
+        -4.891,
+        -37.608
+      ],
+      "clear": [
+        2.4,
+        3.85
+      ]
+    },
+    {
+      "id": "retail",
+      "center": [
+        -7.8,
+        1.018
+      ],
+      "shellOpening": [
+        5.092,
+        3.2
+      ]
+    }
+  ],
+  "meshMarkerProof": [
+    {
+      "id": "hotel-main",
+      "clearance": 40,
+      "support": 15
+    },
+    {
+      "id": "hotel-side",
+      "clearance": 40,
+      "support": 15
+    },
+    {
+      "id": "retail",
+      "clearance": 40,
+      "support": 15
+    }
+  ],
+  "capFalseWall": {
+    "rawLegacySegments": 224,
+    "renderedSegments": 0
+  }
+}

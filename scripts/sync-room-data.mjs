@@ -26,6 +26,7 @@ import {checkChase6F,unionArea6F} from '../src/chase-check-6f.mjs';
 import {buildGuestFit6F} from '../src/guest-fit-6f.mjs';
 import {buildGuestEntry6F} from '../src/guest-entry-6f.mjs';
 import {buildReceiving6F} from '../src/receiving-bay-6f.mjs';
+import {projectNativeFloorPlan,mountNativeFloorPlan} from '../src/native-floor-plan.mjs';
 const path=new URL('../worker.js',import.meta.url);
 const source=await readFile(path,'utf8');
 const envelope=/^(export default \{fetch\(\)\{return new Response\()("(?:[^"\\]|\\[\s\S])*")([\s\S]*)$/;
@@ -79,7 +80,7 @@ ${checkChase6F.toString()}
 ${buildReceiving6F.toString()}
 ${buildGuestEntry6F.toString()}
 ${buildGuestFit6F.toString()}
-/* END GENERATED ROOM DATA */`);
+${projectNativeFloorPlan.toString()}\n${mountNativeFloorPlan.toString()}\n/* END GENERATED ROOM DATA */`);
 const gardenMarker=/\/\* BEGIN GENERATED GARDEN STUDY \*\/[\s\S]*?\/\* END GENERATED GARDEN STUDY \*\//g;
 if([...roomResult.matchAll(gardenMarker)].length!==1)throw Error('Expected one garden study block');
 const result=roomResult.replace(gardenMarker,()=>['/* BEGIN GENERATED GARDEN STUDY */','const gardenStairStop='+JSON.stringify(gardenStairStop)+';',buildGardenStairStudy.toString(),'/* END GENERATED GARDEN STUDY */'].join('\n'));
