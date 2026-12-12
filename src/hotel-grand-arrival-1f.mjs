@@ -53,7 +53,10 @@ export function buildHotelGrandSpecimen(T,fixture){
     add('grand retained shell',[x[i-1],x[i],z[j-1],z[j]],y[k-1],y[k],material);
   }
  }
- const cuts=[[...s.portal,0,s.portalHead],[...s.hall,0,s.head],[...s.cross,0,s.head],[...s.join,0,s.head]];
+ // Recess the structural cut behind all the finish faces; the finished
+ // clear aperture is still s.portal. This avoids coincident faces in WebGL.
+ const pocket=[s.portal[0]-.09,s.portal[1]+.09,s.portal[2]-.031,s.portal[3],0,s.portalHead+.08];
+ const cuts=[pocket,[...s.hall,0,s.head],[...s.cross,0,s.head],[...s.join,0,s.head]];
  // Original legacy boxes overlapped between Z −7 and 0. Rebuild their union once.
  partition([-38,-29.40,-13,0,0,15],cuts,oldWest.material);
  partition([-38,-29.50,0,18,0,15],cuts,pavilion.material);
@@ -78,20 +81,20 @@ export function buildHotelGrandSpecimen(T,fixture){
  add('grand limestone left pier',[-37.75,-37.22,16.8,18.64],0,11.15,stone);
  add('grand limestone right pier',[-30.28,-29.75,16.8,18.64],0,11.15,stone);
  add('grand limestone crown',[-37.75,-29.75,16.8,18.64],10.50,11.15,stone);
- add('grand deep timber lintel',[-37.22,-30.28,15.21,16.35],10.50,10.72,dark);
+ add('grand deep timber lintel',[-37.22,-30.28,16.10,16.32],10.51,10.71,dark);
  // Light-return cladding stays outside the measured clear aperture. The
  // temple-scale outer recess remains open to daylight; the actual
  // interior throat is 3.40 by 3.80 m.
  const inner=new T.MeshStandardMaterial({color:0xcfc6b3,roughness:.85});
  add('light-stone vestibule west return',[-37.28,-37.22,15.20,18.62],0,10.50,inner);
  add('light-stone vestibule east return',[-30.28,-30.22,15.20,18.62],0,10.50,inner);
- add('light-stone vestibule back west',[-37.22,-35.45,15.199,15.24],0,10.50,inner);
- add('light-stone vestibule back east',[-32.05,-30.28,15.199,15.24],0,10.50,inner);
- add('light-stone vestibule back header',[-35.45,-32.05,15.199,15.24],3.80,10.50,inner);
+ add('light-stone vestibule back west',[-37.22,-35.45,15.199,15.24],0,3.80,inner);
+ add('light-stone vestibule back east',[-32.05,-30.28,15.199,15.24],0,3.80,inner);
+ add('light-stone vestibule back header',[-37.22,-30.28,15.197,15.24],3.80,10.50,inner);
  // A shallow high reflectance ceiling face makes the old dark trim
  // irrelevant without taking any height from the reported open bay.
- add('light-stone daylight soffit',[-37.22,-30.28,15.20,18.64],10.50,10.55,inner);
- const bounce=new T.PointLight(0xfff2de,20,15,2);
+ add('light-stone daylight soffit',[-37.245,-30.255,15.198,18.64],10.50,10.55,inner);
+ const bounce=new T.PointLight(0xfff2de,5,15,2);
  bounce.position.set(-33.75,7.7,17.6); root.add(bounce);
  const slabs=[
   ['grand interior floor',[-35.68,-29.4,-9.68,15.2]],

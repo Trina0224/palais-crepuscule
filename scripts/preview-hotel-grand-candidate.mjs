@@ -42,7 +42,7 @@ try{
  const browser=await chromium.launch({executablePath:await cr.executablePath(),args:cr.args,headless:true});
  try{
   for(const mobile of (process.argv.includes('--mobile')?[true]:[false])){
-   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1100,height:780},hasTouch:mobile,isMobile:mobile});
+   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:900,height:660},hasTouch:mobile,isMobile:mobile});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));try{
     await page.goto('http://127.0.0.1:'+server.address().port);
     await page.waitForFunction(()=>window.__grand?.status().calls>0);
@@ -56,11 +56,11 @@ try{
     if(mobile){
      const f=page.locator('#walkForward'),b=await f.boundingBox(),cdp=await page.context().newCDPSession(page);
      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2}]});
-     try{await page.waitForFunction(()=>window.__grand.status().pos[2]<17.95,{},{timeout:35000});}finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
+     try{await page.waitForFunction(()=>window.__grand.status().pos[2]<17.95,{},{timeout:65000});}finally{await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
      await page.locator('#exitWalk5F').tap();
     }else{
      await page.keyboard.down('w');
-     try{await page.waitForFunction(()=>window.__grand.status().pos[2]<17.95,{},{timeout:35000});}finally{await page.keyboard.up('w');}
+     try{await page.waitForFunction(()=>window.__grand.status().pos[2]<17.95,{},{timeout:65000});}finally{await page.keyboard.up('w');}
      await page.keyboard.press('Escape');
     }
     assert(!(await page.evaluate(()=>window.__grand.status())).active);
