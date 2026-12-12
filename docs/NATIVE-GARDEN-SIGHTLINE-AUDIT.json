@@ -1,0 +1,1173 @@
+{
+  "BASE": "6731309365bb8584d41f6845f627c2b687dcbf8e",
+  "sha": "9651cadf9ae30105d78949bbbaea1a98267af3d1739681fb81f0241c793ba3ba",
+  "fountainXZ": [
+    -3.8,
+    -10.181793068761735
+  ],
+  "basinAuthoredCenterY": 12.23,
+  "basinWorldY": [
+    15.05617974281311,
+    15.460674266815186
+  ],
+  "oldOrbit": {
+    "eye": [
+      10,
+      23,
+      -6
+    ],
+    "aim": [
+      -1.1,
+      17,
+      -0.29
+    ],
+    "bearing": -117.22194283268153,
+    "fountainBearing": -73.1416967291814
+  },
+  "distinctTreads": 49,
+  "visibleFountain": 45,
+  "standingCandidates": 52,
+  "fountainSkyBasinSameFrame": 1,
+  "representative": [
+    {
+      "id": "tread-1",
+      "eye": [
+        -0.3,
+        16.7604,
+        -3.1818
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -26.57,
+      "center": {
+        "0": {
+          "type": "fountain",
+          "distance": 7.12,
+          "point": [
+            -3.4823,
+            16.7604,
+            -9.5463
+          ]
+        },
+        "8": {
+          "type": "fountain",
+          "distance": 7.41,
+          "point": [
+            -3.5818,
+            17.7918,
+            -9.7455
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 7.12,
+          "point": [
+            -3.4552,
+            15.7689,
+            -9.4922
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-6",
+      "eye": [
+        0.7047,
+        17.1818,
+        -1.0529
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -26.26,
+      "center": {
+        "0": {
+          "type": "fountain",
+          "distance": 8.33,
+          "point": [
+            -2.9794,
+            17.1818,
+            -8.5188
+          ]
+        },
+        "8": {
+          "type": "fountain",
+          "distance": 10.07,
+          "point": [
+            -3.7069,
+            18.5829,
+            -9.9931
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 9.61,
+          "point": [
+            -3.5051,
+            15.8448,
+            -9.5842
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-12",
+      "eye": [
+        2.0289,
+        17.7436,
+        1.3587
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -26.8,
+      "center": {
+        "0": {
+          "type": "fountain",
+          "distance": 12.5,
+          "point": [
+            -3.6051,
+            17.7436,
+            -9.796
+          ]
+        },
+        "8": {
+          "type": "fountain",
+          "distance": 12.91,
+          "point": [
+            -3.7353,
+            19.5405,
+            -10.0537
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 12.47,
+          "point": [
+            -3.5384,
+            16.0081,
+            -9.6638
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-18",
+      "eye": [
+        3.9025,
+        18.4458,
+        3.3086
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -29.72,
+      "center": {
+        "0": {
+          "type": "fountain",
+          "distance": 15.31,
+          "point": [
+            -3.6877,
+            18.4458,
+            -9.9851
+          ]
+        },
+        "8": {
+          "type": "original main building solid",
+          "distance": 36.92,
+          "point": [
+            -14.2251,
+            23.584,
+            -28.4408
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 15.25,
+          "point": [
+            -3.5855,
+            16.3234,
+            -9.8061
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-24",
+      "eye": [
+        5.9234,
+        19.2885,
+        4.558
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -33.41,
+      "center": {
+        "0": {
+          "type": "fountain",
+          "distance": 16.9,
+          "point": [
+            -3.3845,
+            19.2885,
+            -9.552
+          ]
+        },
+        "8": {
+          "type": "balcony/façade or roof trim",
+          "distance": 39.64,
+          "point": [
+            -15.6893,
+            24.8047,
+            -28.2048
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 16.02,
+          "point": [
+            -2.813,
+            17.0588,
+            -8.6856
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-30",
+      "eye": [
+        7.1077,
+        20.1312,
+        4.3151
+      ],
+      "fountainWindow": [
+        "other SphereGeometry",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -36.96,
+      "center": {
+        "0": {
+          "type": "original main building solid",
+          "distance": 39.29,
+          "point": [
+            -16.513,
+            20.1312,
+            -27.0781
+          ]
+        },
+        "8": {
+          "type": "original main building solid",
+          "distance": 39.67,
+          "point": [
+            -16.513,
+            25.6527,
+            -27.0781
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 18.02,
+          "point": [
+            -3.6192,
+            17.6238,
+            -9.9415
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-36",
+      "eye": [
+        7.9847,
+        20.9739,
+        3.3863
+      ],
+      "fountainWindow": [
+        "other SphereGeometry",
+        "other SphereGeometry",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -40.98,
+      "center": {
+        "0": {
+          "type": "upper canopy/arch",
+          "distance": 36.02,
+          "point": [
+            -15.6366,
+            20.9739,
+            -23.8097
+          ]
+        },
+        "8": {
+          "type": "upper canopy/arch",
+          "distance": 36.38,
+          "point": [
+            -15.6366,
+            26.0365,
+            -23.8097
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 17.92,
+          "point": [
+            -3.6542,
+            18.4795,
+            -10.0139
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-42",
+      "eye": [
+        8.542,
+        21.3953,
+        1.6427
+      ],
+      "fountainWindow": [
+        "other BoxGeometry",
+        "other BoxGeometry",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -46.23,
+      "center": {
+        "0": {
+          "type": "upper canopy/arch",
+          "distance": 35,
+          "point": [
+            -16.7303,
+            21.3953,
+            -22.5698
+          ]
+        },
+        "8": {
+          "type": "upper canopy/arch",
+          "distance": 35.34,
+          "point": [
+            -16.7303,
+            26.3141,
+            -22.5698
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 16.83,
+          "point": [
+            -3.4899,
+            19.0535,
+            -9.8847
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "tread-49",
+      "eye": [
+        8.85,
+        21.6706,
+        -1
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -54.03,
+      "center": {
+        "0": {
+          "type": "original main building solid",
+          "distance": 36.79,
+          "point": [
+            -20.9199,
+            21.6706,
+            -22.608
+          ]
+        },
+        "8": {
+          "type": "original main building solid",
+          "distance": 37.15,
+          "point": [
+            -20.9199,
+            26.8404,
+            -22.608
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 15.65,
+          "point": [
+            -3.6954,
+            19.4919,
+            -10.1059
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "upper stair north landing",
+      "eye": [
+        8.85,
+        21.6301,
+        -7.33
+      ],
+      "fountainWindow": [
+        "balcony/façade or roof trim",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -77.3,
+      "center": {
+        "0": {
+          "type": "original main building solid",
+          "distance": 33.35,
+          "point": [
+            -23.6805,
+            21.6301,
+            -14.6636
+          ]
+        },
+        "8": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            26.3167,
+            -14.6636
+          ]
+        },
+        "-8": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            16.9435,
+            -14.6636
+          ]
+        }
+      },
+      "openLower": [
+        -12,
+        -8,
+        -4
+      ],
+      "openSky": [
+        -12,
+        -8,
+        -4
+      ]
+    },
+    {
+      "id": "upper stair wall ledge",
+      "eye": [
+        9.84,
+        21.6301,
+        2.11
+      ],
+      "fountainWindow": [
+        "other LatheGeometry",
+        "other LatheGeometry",
+        "other BoxGeometry",
+        "fountain"
+      ],
+      "bearing": -47.98,
+      "center": {
+        "0": {
+          "type": "upper canopy/arch",
+          "distance": 36.25,
+          "point": [
+            -17.0918,
+            21.6301,
+            -22.1598
+          ]
+        },
+        "8": {
+          "type": "balcony/façade or roof trim",
+          "distance": 0.46,
+          "point": [
+            9.5033,
+            21.6938,
+            1.8065
+          ]
+        },
+        "-8": {
+          "type": "fountain",
+          "distance": 17.95,
+          "point": [
+            -3.3683,
+            19.1313,
+            -9.7928
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    },
+    {
+      "id": "upper stair south deck",
+      "eye": [
+        8.85,
+        21.6301,
+        10.44
+      ],
+      "fountainWindow": [
+        "fountain",
+        "fountain",
+        "fountain",
+        "fountain"
+      ],
+      "bearing": -31.53,
+      "center": {
+        "0": {
+          "type": "original main building solid",
+          "distance": 45.6,
+          "point": [
+            -14.9942,
+            21.6301,
+            -28.4304
+          ]
+        },
+        "8": {
+          "type": "original main building solid",
+          "distance": 46.05,
+          "point": [
+            -14.9942,
+            28.0389,
+            -28.4304
+          ]
+        },
+        "-8": {
+          "type": "other LatheGeometry",
+          "distance": 45.23,
+          "point": [
+            -14.5715,
+            15.3349,
+            -27.7413
+          ]
+        }
+      },
+      "openLower": [],
+      "openSky": []
+    }
+  ],
+  "simultaneous": [
+    {
+      "id": "upper stair north landing",
+      "eye": [
+        8.85,
+        21.6301,
+        -7.33
+      ],
+      "bearing": -77.3,
+      "openLower": [
+        -12,
+        -8,
+        -4
+      ],
+      "openSky": [
+        -12,
+        -8,
+        -4
+      ]
+    }
+  ],
+  "closestAdjacent": [],
+  "reverseBlockedMidpoints": [
+    {
+      "id": "terrace-a85-r5.5",
+      "toward": "tread-23",
+      "hit": {
+        "type": "balcony/façade or roof trim",
+        "distance": 2.83,
+        "point": [
+          2.3838,
+          17.1273,
+          -7.9584
+        ]
+      }
+    },
+    {
+      "id": "terrace-a95-r5.5",
+      "toward": "tread-23",
+      "hit": {
+        "type": "balcony/façade or roof trim",
+        "distance": 2.11,
+        "point": [
+          2.2359,
+          17.035,
+          -7.7023
+        ]
+      }
+    }
+  ],
+  "reverseSupportedCandidates": [
+    {
+      "r": 4.95,
+      "azimuth": 135,
+      "eye": [
+        -0.2998,
+        16.6874,
+        -6.6816
+      ],
+      "tread": 37,
+      "rail": 5,
+      "anchor": [
+        5.9175,
+        17.7956,
+        3.5294
+      ]
+    },
+    {
+      "r": 4.95,
+      "azimuth": 140,
+      "eye": [
+        -0.6182,
+        16.6874,
+        -6.3899
+      ],
+      "tread": 37,
+      "rail": 5,
+      "anchor": [
+        5.7594,
+        17.541,
+        2.6455
+      ]
+    },
+    {
+      "r": 4.95,
+      "azimuth": 150,
+      "eye": [
+        -1.325,
+        16.6874,
+        -5.895
+      ],
+      "tread": 39,
+      "rail": 3,
+      "anchor": [
+        4.869,
+        17.1531,
+        3.6434
+      ]
+    },
+    {
+      "r": 4.95,
+      "azimuth": 145,
+      "eye": [
+        -0.9608,
+        16.6874,
+        -6.127
+      ],
+      "tread": 38,
+      "rail": 3,
+      "anchor": [
+        4.2867,
+        17.1485,
+        4.5621
+      ]
+    },
+    {
+      "r": 4.95,
+      "azimuth": 155,
+      "eye": [
+        -1.708,
+        16.6874,
+        -5.6956
+      ],
+      "tread": 39,
+      "rail": 2,
+      "anchor": [
+        4.2481,
+        17.1498,
+        4.623
+      ]
+    },
+    {
+      "r": 4.95,
+      "azimuth": 180,
+      "eye": [
+        -3.8,
+        16.6874,
+        -5.2318
+      ],
+      "tread": 37,
+      "rail": 3,
+      "anchor": [
+        4.1703,
+        17.154,
+        4.7458
+      ]
+    }
+  ],
+  "northLandingDetail": {
+    "supportPoint": [
+      8.85,
+      20.0101,
+      -7.33
+    ],
+    "widthSupport": 25,
+    "widthClearance": 20,
+    "landingObstructions": [
+      {
+        "at": [
+          9.45,
+          20.0101,
+          -7.93
+        ],
+        "name": "balcony/façade or roof trim",
+        "y": 21.69382028579712
+      },
+      {
+        "at": [
+          9.45,
+          20.0101,
+          -7.63
+        ],
+        "name": "balcony/façade or roof trim",
+        "y": 21.69382028579712
+      },
+      {
+        "at": [
+          9.45,
+          20.0101,
+          -7.33
+        ],
+        "name": "balcony/façade or roof trim",
+        "y": 21.69382028579712
+      },
+      {
+        "at": [
+          9.45,
+          20.0101,
+          -7.03
+        ],
+        "name": "balcony/façade or roof trim",
+        "y": 21.69382028579712
+      },
+      {
+        "at": [
+          9.45,
+          20.0101,
+          -6.73
+        ],
+        "name": "balcony/façade or roof trim",
+        "y": 21.69382028579712
+      }
+    ],
+    "far": [
+      {
+        "height": 1.55,
+        "da": -12,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.55,
+        "da": -12,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.55,
+        "da": -8,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.55,
+        "da": -8,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.55,
+        "da": -4,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.55,
+        "da": -4,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.55,
+        "da": 0,
+        "pitch": -8,
+        "hit": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            16.8735,
+            -14.6636
+          ]
+        }
+      },
+      {
+        "height": 1.55,
+        "da": 0,
+        "pitch": 8,
+        "hit": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            26.2467,
+            -14.6636
+          ]
+        }
+      },
+      {
+        "height": 1.635,
+        "da": -12,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.635,
+        "da": -12,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.635,
+        "da": -8,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.635,
+        "da": -8,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.635,
+        "da": -4,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.635,
+        "da": -4,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.635,
+        "da": 0,
+        "pitch": -8,
+        "hit": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            16.9585,
+            -14.6636
+          ]
+        }
+      },
+      {
+        "height": 1.635,
+        "da": 0,
+        "pitch": 8,
+        "hit": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            26.3317,
+            -14.6636
+          ]
+        }
+      },
+      {
+        "height": 1.72,
+        "da": -12,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.72,
+        "da": -12,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.72,
+        "da": -8,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.72,
+        "da": -8,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.72,
+        "da": -4,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "height": 1.72,
+        "da": -4,
+        "pitch": 8,
+        "hit": null
+      },
+      {
+        "height": 1.72,
+        "da": 0,
+        "pitch": -8,
+        "hit": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            17.0435,
+            -14.6636
+          ]
+        }
+      },
+      {
+        "height": 1.72,
+        "da": 0,
+        "pitch": 8,
+        "hit": {
+          "type": "original main building solid",
+          "distance": 33.67,
+          "point": [
+            -23.6805,
+            26.4167,
+            -14.6636
+          ]
+        }
+      }
+    ],
+    "downDetail": [
+      {
+        "b": -89.3,
+        "pitch": -4,
+        "hit": null
+      },
+      {
+        "b": -89.3,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "b": -89.3,
+        "pitch": -12,
+        "hit": {
+          "type": "other SphereGeometry",
+          "distance": 26.94,
+          "point": [
+            -17.4975,
+            16.0293,
+            -7.6519
+          ]
+        }
+      },
+      {
+        "b": -89.3,
+        "pitch": -16,
+        "hit": {
+          "type": "podium deck/shell",
+          "distance": 23.81,
+          "point": [
+            -14.0351,
+            15.0674,
+            -7.6096
+          ]
+        }
+      },
+      {
+        "b": -89.3,
+        "pitch": -20,
+        "hit": {
+          "type": "podium deck/shell",
+          "distance": 19.19,
+          "point": [
+            -9.1795,
+            15.0674,
+            -7.5503
+          ]
+        }
+      },
+      {
+        "b": -85.3,
+        "pitch": -4,
+        "hit": null
+      },
+      {
+        "b": -85.3,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "b": -85.3,
+        "pitch": -12,
+        "hit": {
+          "type": "podium deck/shell",
+          "distance": 31.56,
+          "point": [
+            -21.9212,
+            15.0674,
+            -9.8599
+          ]
+        }
+      },
+      {
+        "b": -85.3,
+        "pitch": -16,
+        "hit": {
+          "type": "podium deck/shell",
+          "distance": 23.81,
+          "point": [
+            -13.9598,
+            15.0674,
+            -9.2053
+          ]
+        }
+      },
+      {
+        "b": -85.3,
+        "pitch": -20,
+        "hit": {
+          "type": "fountain",
+          "distance": 17.45,
+          "point": [
+            -7.4941,
+            15.6613,
+            -8.6737
+          ]
+        }
+      },
+      {
+        "b": -81.3,
+        "pitch": -4,
+        "hit": null
+      },
+      {
+        "b": -81.3,
+        "pitch": -8,
+        "hit": null
+      },
+      {
+        "b": -81.3,
+        "pitch": -12,
+        "hit": {
+          "type": "podium deck/shell",
+          "distance": 31.56,
+          "point": [
+            -21.6698,
+            15.0674,
+            -12.0002
+          ]
+        }
+      },
+      {
+        "b": -81.3,
+        "pitch": -16,
+        "hit": {
+          "type": "fountain",
+          "distance": 12.6,
+          "point": [
+            -3.123,
+            18.1569,
+            -9.1621
+          ]
+        }
+      },
+      {
+        "b": -81.3,
+        "pitch": -20,
+        "hit": {
+          "type": "fountain",
+          "distance": 17.87,
+          "point": [
+            -7.7497,
+            15.518,
+            -9.8701
+          ]
+        }
+      }
+    ],
+    "oppositeSolidFaceAtX": [
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10,
+      10
+    ]
+  },
+  "lateralTrials": [],
+  "centralLowerBlocked": 52,
+  "centralSkyBlocked": 52,
+  "centralLowerBlockTypes": [
+    "fountain",
+    "podium deck/shell",
+    "other SphereGeometry",
+    "original main building solid",
+    "other LatheGeometry"
+  ],
+  "centralSkyBlockTypes": [
+    "fountain",
+    "original main building solid",
+    "balcony/façade or roof trim",
+    "upper canopy/arch"
+  ]
+}

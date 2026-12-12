@@ -20,6 +20,10 @@
    add shops or open new cross-floor routes while these priorities are
    active. Keep existing tests, previews and rollback.
 
+### Exterior setting and terrace checkpoint
+
+The first mountain/basin pass and model-derived outdoor terrace view are integrated in v0.15.25. Next refine depth and visual rhythm on the main arrival facade, round podium and upper overhang at fixed matched views; preserve the existing lower city sightline, doors, aperture geometry and listed priorities. Do not resume interior expansion.
+
 ## Earlier milestones and later backlog
 
 1. v0.14.2: upper overhang slabs 9–11F > 8F, area checks, connected footprint, open garden.

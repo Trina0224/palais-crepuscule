@@ -1,3 +1,5 @@
+import {projectNativeTerracePlan} from './native-terrace-plan.mjs';
+
 // Native metres / world XZ; never reads the enlarged structural layout mesh.
 export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stairs=null,receiving=null,jewelry=null,fragrance=null,grandHidden=[],grandSpec=null,sideSpec=null,retailSpec=null},level){
  const supported=level===0||level===6;
@@ -134,18 +136,20 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
  };
 }
 
-export function mountNativeFloorPlan({T,readScene,levels,opener,physicalTop,openLegacy,canOpen,onOpen}){
+export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,physicalTop,openLegacy,canOpen,onOpen}){
  const dialog=document.createElement('dialog');
  dialog.id='nativePlan';
  dialog.setAttribute('aria-labelledby','nativePlanTitle');
  dialog.innerHTML=`
  <header><div><h2 id="nativePlanTitle">樓層平面圖 · 依實景</h2><p>從目前 3D 模型取原尺度剖面</p></div><button type="button" id="nativePlanClose" aria-label="關閉平面圖">關閉</button></header>
- <div class="nativePlanToolbar"><label for="nativePlanFloor">樓層</label><select id="nativePlanFloor"></select>
+ <div class="nativePlanToolbar"><label for="nativePlanFloor">樓層／區域</label><select id="nativePlanFloor"></select>
  <button type="button" id="nativePlanFocus">已建區近看</button><button type="button" id="nativePlanTop">3D 外觀俯視</button>
  <button type="button" id="nativePlanLegacy">結構規劃草圖（舊比例）</button></div>
  <div class="nativePlanBody">
  <svg id="nativePlanDrawing" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="原尺度平面剖面"></svg>
- <section class="nativePlanLegend"><p id="nativePlanStatus" role="status"></p><ul class="nativePlanSwatches"><li><i></i> 外殼剖線</li><li><i></i> 已建飯店地面</li><li><i></i> 已建百貨地面</li></ul><ol id="nativePlanLabels"></ol><p class="nativePlanNote">空白不是可通行區。此圖不表示整層已建。</p></section>
+ <section class="nativePlanLegend"><p id="nativePlanStatus" role="status"></p><ul id="nativePlanFloorSwatches" class="nativePlanSwatches"><li><i></i> 外殼剖線</li><li><i></i> 已建飯店地面</li><li><i></i> 已建百貨地面</li></ul><ul id="nativePlanTerraceSwatches" class="nativePlanSwatches" hidden>
+ <li><i style="background:#91ad78"></i> 露臺地面</li><li><i style="background:#589eaa"></i> 噴泉基座</li><li><i style="background:#c4ae78"></i> 弧梯踏面</li><li><i style="background:#e1cc8c"></i> 護欄</li><li><i style="background:#738477"></i> 後側量體剖面</li>
+ </ul><ol id="nativePlanLabels"></ol><p class="nativePlanNote" id="nativePlanNote">空白不是可通行區。此圖不表示整層已建。</p></section>
  </div>`;
  document.body.append(dialog);
  const get=id=>dialog.querySelector('#'+id);
@@ -154,6 +158,7 @@ export function mountNativeFloorPlan({T,readScene,levels,opener,physicalTop,open
  for(const [id,y] of levels){
   const option=document.createElement('option');option.value=id;option.textContent=id+' · '+y+' m';select.append(option);
  }
+ if(readTerrace){const option=document.createElement('option');option.value='terrace';option.textContent='露天花園 · 3D 室外實景';select.append(option);}
  select.value='1F';
  function svg(tag,attrs,content){
   const o=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -161,7 +166,41 @@ export function mountNativeFloorPlan({T,readScene,levels,opener,physicalTop,open
   if(content!=null)o.textContent=content;
   drawing.append(o);
  }
+ function plotMarker(l){
+  svg('circle',{cx:l.x,cy:l.z,r:1.09,fill:'#111b16',stroke:'#f3e8c5','stroke-width':.17});
+  svg('text',{x:l.x,y:l.z+.41,'text-anchor':'middle','font-size':1.24,fill:'#fff4d4','font-weight':700},l.id);
+  const row=document.createElement('li');row.textContent=l.label;labels.append(row);
+ }
+ function scale(rect){
+  const [x,z,W,H]=rect,originX=x+2,originZ=z+H-2;
+  svg('path',{d:'M'+originX+','+originZ+'h5m-5,-.36v.72m5,-.72v.72',stroke:'#d8dbd1','stroke-width':.19,fill:'none'});
+  svg('text',{x:originX+5.7,y:originZ+.36,'font-size':1,fill:'#d8dbd1'},'5 m');
+ }
+ function terracePlot(){
+  let q=cache.get('terrace');
+  if(!q){q=projectNativeTerracePlan(T,readTerrace());cache.set('terrace',q);}
+  drawing.replaceChildren();labels.replaceChildren();drawing.dataset.floor='terrace';drawing.dataset.hasBuiltFloor=String(q.available);
+  focus.hidden=!q.available;focus.textContent=detail?'回到露臺全景':'露臺近看';focus.setAttribute('aria-pressed',String(detail));
+  if(!q.available){status.textContent='未取得目前 3D 模型的露臺實體。';drawing.removeAttribute('data-elevation');return;}
+  const rect=detail?q.detail:q.overview;
+  drawing.setAttribute('viewBox',rect.join(' '));drawing.dataset.elevation=q.elevation.toFixed(6);
+  status.textContent='露天花園：現行 3D 露臺頂面實測 Y≈'+q.elevation.toFixed(3)+' m（舊模型原始基準 Y='+q.authoredDatum+'）。不是結構草圖的 4F，也不代表整層已建。';
+  svg('path',{d:q.deck,fill:'#91ad78',stroke:'#c6d3a3','stroke-width':.19,'data-terrace-layer':'deck'});
+  for(const d of q.rear)svg('path',{d,fill:'#303e34',stroke:'#738477','stroke-width':.16,'data-terrace-layer':'rear'});
+  if(q.outline)svg('path',{d:q.outline,stroke:'#738477','stroke-width':.16,fill:'none','data-terrace-layer':'rear-outline'});
+  for(const d of q.treads)svg('path',{d,fill:'#c4ae78',stroke:'#6f5c3f','stroke-width':.079,'data-terrace-layer':'stair-tread'});
+  svg('path',{d:q.fountain,fill:'#589eaa',stroke:'#d2e5db','stroke-width':.19,'data-terrace-layer':'fountain'});
+  for(const d of q.rim)svg('path',{d,fill:'#e1cc8c','data-terrace-layer':'rim-guard'});
+  for(const label of q.labels)plotMarker(label);
+  scale(rect);
+ }
  function render(){
+  const exterior=select.value==='terrace';
+  get('nativePlanFloorSwatches').hidden=exterior;get('nativePlanTerraceSwatches').hidden=!exterior;
+  drawing.setAttribute('aria-label',exterior?'實景室外露臺平面':'原尺度平面剖面');
+  get('nativePlanNote').textContent=exterior?'地面只取實際露臺板，不含地形。踏面及護欄只是實體位置，這裡不表示已開放步行。':'空白不是可通行區。此圖不表示整層已建。';
+  if(exterior){terracePlot();return;}
+  drawing.removeAttribute('data-elevation');
   let p=cache.get(select.value);
   const level=levels.find(x=>x[0]===select.value)?.[1]??0;
   if(!p){p=projectNativeFloorPlan(T,readScene(),level);cache.set(select.value,p);}
@@ -178,14 +217,8 @@ export function mountNativeFloorPlan({T,readScene,levels,opener,physicalTop,open
   if(p.shell)svg('path',{d:p.shell,fill:'none',stroke:'#a9b4a8','stroke-width':.26,'stroke-linecap':'round','data-plan-layer':'native-shell'});
   for(const f of p.floors)svg('path',{d:f.path,fill:f.group==='hotel'?'#bd9866':'#639887','data-plan-layer':f.group,'data-mesh':f.name});
   if(p.components)svg('path',{d:p.components,fill:'none',stroke:'#e5e5ca','stroke-width':.13,'data-plan-layer':'modeled-components'});
-  for(const l of p.labels){
-   svg('circle',{cx:l.x,cy:l.z,r:1.09,fill:'#111b16',stroke:'#f3e8c5','stroke-width':.17});
-   svg('text',{x:l.x,y:l.z+.41,'text-anchor':'middle','font-size':1.24,fill:'#fff4d4','font-weight':700},l.id);
-   const row=document.createElement('li');row.textContent=l.label;labels.append(row);
-  }
-  const [x,z,W,H]=rect,originX=x+2,originZ=z+H-2;
-  svg('path',{d:'M'+originX+','+originZ+'h5m-5,-.36v.72m5,-.72v.72',stroke:'#d8dbd1','stroke-width':.19,fill:'none'});
-  svg('text',{x:originX+5.7,y:originZ+.36,'font-size':1,fill:'#d8dbd1'},'5 m');
+  for(const l of p.labels)plotMarker(l);
+  scale(rect);
  }
  select.onchange=()=>{detail=false;render();};
  focus.onclick=()=>{detail=!detail;render();};
