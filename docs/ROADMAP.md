@@ -1,4 +1,27 @@
 # Roadmap
+
+## Current priority — December 12, 2026 (Pacific)
+
+1. **Exterior first.** Improve the whole building's first impression and
+   facade hierarchy, not the 1F retail doorway in isolation. Preserve the
+   approved 120° wings, wrapped circular podium, recessed upper mass,
+   overhangs, sky-open terrace, and hotel main/side entry distinction.
+   Compare a fully framed front view, rear, oblique, top and an eye-level
+   arrival under consistent camera settings. Avoid a uniform dense window
+   grid or a Venetian-hotel look. Do not break existing walkable routes.
+2. **Make the ordinary floor-plan view match the visible model.** The
+   separate 3× schematic remains available only as a clearly named
+   planning study, not a substitute for the present building. Use actual
+   model coordinates and floor elevations for confirmed geometry. Mark
+   schematic or unbuilt areas rather than implying an entire fitted-out
+   floor. Check the three real 1F entrances, the existing 2F stair and
+   bounded west retail portion, atrium openings and upper outline.
+3. **Pause new interiors.** Do not integrate the 2F rest-alcove candidate,
+   add shops or open new cross-floor routes while these priorities are
+   active. Keep existing tests, previews and rollback.
+
+## Earlier milestones and later backlog
+
 1. v0.14.2: upper overhang slabs 9–11F > 8F, area checks, connected footprint, open garden.
 2. Validate all B4–11F floor outlines, holes, core shafts, columns, beams and circulation. Correct overlapping holes and zone geometry. Add actual plan dimensions and area reporting.
 3. Reconcile structural plan and legacy exterior scale/footprint, then refactor monolithic Worker into modular building/floor/zone/room/opening/structure data and rendering. Keep a working deployment.
