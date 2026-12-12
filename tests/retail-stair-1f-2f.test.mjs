@@ -113,4 +113,3 @@ test('rails are physically off the walking faces and lateral movement cannot cro
  assert.equal(b.y,a.y);
  assert.ok(stair.project(stair.world.local(b).x,stair.world.local(b).z)[1]<f.lowerV+f.halfWidth);
 });
-

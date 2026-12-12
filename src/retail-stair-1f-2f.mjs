@@ -129,4 +129,3 @@ export function buildRetailStair1F2F(T,stage,receiving,f=retailStairSpec){
  return {root,world,position,at,project,elements,lower,mid,tie,guide,oldWall:wall,oldSign:sign,
   path:[[0,21.5],[fx,fz],[tx,tz],at(lo-.67,f.lowerV),at(hi+.75,f.lowerV),at(hi+.75,f.upperV),at(receiving.bounds?.stopU??-7.15,f.upperV)]};
 }
-
