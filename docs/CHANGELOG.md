@@ -1,4 +1,5 @@
 # Changelog
+- v0.15.28 (candidate): fit the real exterior and original formal entry camera under the live responsive toolbar, preserving optics, all geometry and every other named view. See [validation](V0.15.28-FRAMING.md).
 
 - v0.15.27: quieter middle bands and clearer paired bays on the existing rear and east façades, materials only. Real plans, terrain, room geometry, entries and walking are unchanged. [Verification](V0.15.27-VALIDATION.md).
 - v0.15.26: grand arrival, round-to-wing shoulders and upper trim have clearer material depth; the model-derived plan separates outdoor approaches and renders actual 2F clear doors, guards and furniture. [Verification](V0.15.26-VALIDATION.md).
