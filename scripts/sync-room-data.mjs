@@ -29,6 +29,7 @@ import {buildReceiving6F} from '../src/receiving-bay-6f.mjs';
 import {projectNativeFloorPlan,mountNativeFloorPlan} from '../src/native-floor-plan.mjs';
 import {projectNativeTerracePlan} from '../src/native-terrace-plan.mjs';
 import {buildMountainBasinSetting} from '../src/mountain-basin-setting.mjs';
+import {applyPalaceArrivalCrownStudy} from '../src/palace-arrival-crown-study.mjs';
 const path=new URL('../worker.js',import.meta.url);
 const source=await readFile(path,'utf8');
 const envelope=/^(export default \{fetch\(\)\{return new Response\()("(?:[^"\\]|\\[\s\S])*")([\s\S]*)$/;
@@ -82,7 +83,7 @@ ${checkChase6F.toString()}
 ${buildReceiving6F.toString()}
 ${buildGuestEntry6F.toString()}
 ${buildGuestFit6F.toString()}
-${projectNativeFloorPlan.toString()}\n${mountNativeFloorPlan.toString()}\n${projectNativeTerracePlan.toString()}\n${buildMountainBasinSetting.toString()}\n/* END GENERATED ROOM DATA */`);
+${projectNativeFloorPlan.toString()}\n${mountNativeFloorPlan.toString()}\n${projectNativeTerracePlan.toString()}\n${buildMountainBasinSetting.toString()}\n${applyPalaceArrivalCrownStudy.toString()}\n/* END GENERATED ROOM DATA */`);
 const gardenMarker=/\/\* BEGIN GENERATED GARDEN STUDY \*\/[\s\S]*?\/\* END GENERATED GARDEN STUDY \*\//g;
 if([...roomResult.matchAll(gardenMarker)].length!==1)throw Error('Expected one garden study block');
 const result=roomResult.replace(gardenMarker,()=>['/* BEGIN GENERATED GARDEN STUDY */','const gardenStairStop='+JSON.stringify(gardenStairStop)+';',buildGardenStairStudy.toString(),'/* END GENERATED GARDEN STUDY */'].join('\n'));

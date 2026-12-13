@@ -87,3 +87,56 @@ test('all native 1F doorway section probes stay open and honor drawRange of the 
  assert(crossing(R(3.5,16.22),R(3.5,14.55))>0,'retail intact neighboring shell');
  assert(crossing(h(-21.5,-13.49),h(-21.5,-12.3))>0,'hotel intact neighboring wall');
 });
+
+test('2F reflects actual installed jambs, low counters and the two closed sector ends',()=>{
+ const f=fixture(),p=projectNativeFloorPlan(T,f,6);
+ assert.deepEqual(p.doors.map(d=>[d.label,d.width]),[['西側珠寶藝廊',1.72],['西側香氛試香室',1.8]]);
+ assert.deepEqual(p.fixtures.map(o=>o.name),['Jewelry case base -1','Jewelry case base 1','Fragrance display timber console','Fitting bench timber base']);
+ for(const q of p.fixtures)assert(q.path.length>25,q.name);
+ const sample=f.jewelry.getObjectByName('Gallery left front jamb');
+ sample.scale.z=.5;
+ const moved=projectNativeFloorPlan(T,f,6);
+ assert(moved.doors[0].width>p.doors[0].width);
+ assert.deepEqual(moved.doors[1],p.doors[1]);
+ assert.equal(moved.doors.length,2);
+ assert.equal(p.guards.filter(g=>g.name.startsWith('Closed end')).length,2);
+ assert.equal(p.guards.filter(g=>g.name.startsWith('Continuous stair bridge')).length,2);
+ assert.equal(p.guards.filter(g=>g.name.startsWith('Guard return closes')).length,2);
+ f.fragrance.getObjectByName('Fitting bench timber base').visible=false;
+ assert.equal(projectNativeFloorPlan(T,f,6).fixtures.length,3);
+});
+
+test('1F plan distinguishes bounded outdoor approaches from hotel and retail interiors',()=>{
+ const p=projectNativeFloorPlan(T,fixture(),0);
+ assert.deepEqual(p.floors.filter(f=>f.outdoor).map(f=>f.name).sort(),[
+  'Retail front court slope from native grade','exterior approach slab','grand arrival plaza',
+  'grand exterior north path','grand exterior west path','grand rear return path'
+ ].sort());
+ for(const name of ['Retail entrance landing and lobby slab','physical slab','grand interior floor']){
+  assert(p.floors.some(f=>f.name===name&&!f.outdoor),name);
+ }
+});
+
+test('exact 2F rendering areas are restricted to the installed sector and stair bridge',()=>{
+ const f=fixture(),p=projectNativeFloorPlan(T,f,6);
+ const area=path=>[...path.matchAll(/M([^LZ]+)L([^LZ]+)L([^LZ]+)Z/g)].reduce((a,m)=>{
+  const [[x,z],[u,v],[X,Z]]=m.slice(1).map(s=>s.split(',').map(Number));
+  return a+Math.abs((u-x)*(Z-z)-(X-x)*(v-z))/2;
+ },0);
+ const polygonAreas=p.floors.map(o=>area(o.path));
+ const expected=p.floors.map(q=>{
+  const o=f.receiving.getObjectByName(q.name);
+  const ray=new T.Vector3();
+  const ge=o.geometry, vs=ge.attributes.position;
+  const at=i=>ray.fromBufferAttribute(vs,ge.index?ge.index.getX(i):i).applyMatrix4(o.matrixWorld).toArray();
+  let n=0;
+  for(let i=0;i<(ge.index?.count??vs.count);i+=3){
+   const [[a,h,b],[c,j,d],[e,k,g]]=[at(i),at(i+1),at(i+2)];
+   if([h,j,k].every(y=>Math.abs(y-6)<.0001))n+=Math.max(0,(d-b)*(e-a)-(c-a)*(g-b))/2;
+  }
+  return n;
+ });
+ for(let i=0;i<expected.length;i++)assert(Math.abs(polygonAreas[i]-expected[i])<.12,p.floors[i].name);
+ assert(expected[0]>100&&expected[0]<120&&expected[1]>2&&expected[1]<10);
+ console.log({exactAreas:expected,svgAreas:polygonAreas});
+});

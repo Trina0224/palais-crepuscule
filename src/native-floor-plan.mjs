@@ -6,7 +6,7 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
  const groups=[hotel,retail,stairs,receiving,jewelry,fragrance];
  const facilities=new Map();
  groups.forEach((g,i)=>g?.traverse(o=>facilities.set(o,i)));
- const rows=[],shell=[],components=[],labels=[],built=[],shellBounds=[];
+ const rows=[],shell=[],components=[],fixtures=[],guards=[],doors=[],labels=[],built=[],shellBounds=[];
  const fmt=value=>Math.round(value*100)/100;
  const point=(qx,qz)=>[fmt(qx),fmt(qz)];
  const xy=q=>point(q.x,q.z);
@@ -26,8 +26,7 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
   ['concierge desk','飯店主大廳 · 接待'],
   ['Retail welcome counter','圓樓精品百貨大廳 · 迎賓'],['Retail lower turning platform','百貨樓梯上 2F']
  ]:level===6?[
-  ['2F upper bridge precise no-overlap seam','百貨樓梯下 1F'],
-  ['Gallery header','西側珠寶藝廊'],['Atelier header','西側香氛試香室']
+  ['2F upper bridge precise no-overlap seam','百貨樓梯下 1F']
  ]:[];
  const sourceByName=new Map();
  const seen=new Set(), A=new T.Vector3(), B=new T.Vector3(), C=new T.Vector3();
@@ -67,7 +66,10 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
    if(upward<1e-4)return;
    const p=[xy(a),xy(b),xy(c)];path+=poly(p);built.push(...p);
   });
-  if(path)rows.push({name:o.name,group:group===0?'hotel':'retail',path});
+  if(path){
+   const outdoor=/^(exterior approach slab|grand (arrival plaza|exterior north path|exterior west path|rear return path)|Retail front court slope from native grade)$/i.test(o.name);
+   rows.push({name:o.name,group:group===0?'hotel':'retail',path,...(outdoor?{outdoor}: {})});
+  }
  }
  function cut(o,y,output){
   const b=worldBox(o);
@@ -93,9 +95,41 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
   if(seen.has(o))return;
   seen.add(o);sourceByName.set(o.name,o);floor(o,i);
   if(i===0&&/retained shell|native backing|^grand retained/i.test(o.name)){cut(o,level+1.18,shell);return;}
-  if(supported)cut(o,level+1.03,components);
+  if(!supported)return;
+  // At the portal cut elevation the 2F glass, bottles and sign supports can
+  // be visible while their lower, much larger collision fixtures disappear.
+  if(level===6&&(i===4||i===5)){
+   if(/^(Jewelry case base |Fragrance display timber console$|Fitting bench timber base$)/.test(o.name)){
+    const lines=[];cut(o,level+.20,lines);
+    if(lines.length)fixtures.push({name:o.name,path:lines.map(seg).join('')});
+   }
+   if(!/^(Gallery (?:left front jamb|right front jamb|back wall|side wall )|Atelier (?:front left masonry|front right masonry|west back partition|left wall|right wall))/.test(o.name))return;
+  }
+  if(level===6&&i===3&&/^(Retained inner guard |Receiving arc outer guard |Closed end of bounded 2F sector |Continuous stair bridge guard |Guard return closes former ring boundary )/.test(o.name)){
+   const lines=[];cut(o,level+.50,lines);
+   if(lines.length)guards.push({name:o.name,path:lines.map(seg).join('')});
+   return;
+  }
+  cut(o,level+1.03,components);
  }));
  function mark(label,v){labels.push({id:labels.length+1,label,x:fmt(v.x),z:fmt(v.z)});}
+ // Read the actual clear width between installed masonry faces in the shop
+ // coordinates, then publish the opening back in the same world XZ as the slab.
+ function shopDoor(root,leftName,rightName,label){
+  const left=sourceByName.get(leftName),right=sourceByName.get(rightName);
+  if(!root||!left||!right)return;
+  const inv=root.matrixWorld.clone().invert();
+  const local=o=>{
+   const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();
+   return g.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld));
+  };
+  const a=local(left),b=local(right),near=Math.max(a.min.x,b.min.x),far=Math.min(a.max.x,b.max.x);
+  if(!(b.min.z>a.max.z&&far>near))return;
+  const x=(near+far)/2,w=b.min.z-a.max.z;
+  const p=[a.max.z,b.min.z].map(z=>xy(root.localToWorld(new T.Vector3(x,0,z))));
+  doors.push({label,path:seg(p),width:fmt(w)});
+  mark(label,root.localToWorld(new T.Vector3(x,0,(a.max.z+b.min.z)/2)));
+ }
  if(level===0){
   if(hotel&&grandSpec&&grandHidden.length){
    const [a,b,back,front]=grandSpec.portal,inv=hotel.matrixWorld.clone().invert();
@@ -114,6 +148,10 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
   }
   if(retail&&retailSpec)mark('圓樓精品百貨入口',retail.localToWorld(new T.Vector3(0,0,retailSpec.radius)));
  }
+ if(level===6){
+  shopDoor(jewelry,'Gallery left front jamb','Gallery right front jamb','西側珠寶藝廊');
+  shopDoor(fragrance,'Atelier front left masonry','Atelier front right masonry','西側香氛試香室');
+ }
  for(const [name,label] of marks){
   const o=sourceByName.get(name);if(!o)continue;
   const v=worldBox(o).getCenter(new T.Vector3());
@@ -131,7 +169,7 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
  const overview=level>=0?bounds([...shellBounds,...chosen],3):bounds([],0);
  return {
   overview,detail:built.length?bounds(built,3):overview,
-  floors:rows,shell:shell.map(seg).join(''),components:components.map(seg).join(''),labels,
+  floors:rows,shell:shell.map(seg).join(''),components:components.map(seg).join(''),fixtures,guards,doors,labels,
   nativeFloor:rows.length>0,nativeSection:shell.length>0||components.length>0,
  };
 }
@@ -147,7 +185,7 @@ export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,phys
  <button type="button" id="nativePlanLegacy">結構規劃草圖（舊比例）</button></div>
  <div class="nativePlanBody">
  <svg id="nativePlanDrawing" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="原尺度平面剖面"></svg>
- <section class="nativePlanLegend"><p id="nativePlanStatus" role="status"></p><ul id="nativePlanFloorSwatches" class="nativePlanSwatches"><li><i></i> 外殼剖線</li><li><i></i> 已建飯店地面</li><li><i></i> 已建百貨地面</li></ul><ul id="nativePlanTerraceSwatches" class="nativePlanSwatches" hidden>
+ <section class="nativePlanLegend"><p id="nativePlanStatus" role="status"></p><ul id="nativePlanFloorSwatches" class="nativePlanSwatches"><li><i></i> 外殼剖線</li><li><i></i> 已建飯店地面</li><li><i></i> 已建百貨地面</li><li id="nativePlanOutdoorLegend"><i style="background:#b0ac8b"></i> 已建室外接近面</li><li id="nativePlanFitoutLegend"><i style="background:#ddcc99"></i> 店門淨開口／櫃檯家具／防護欄</li></ul><ul id="nativePlanTerraceSwatches" class="nativePlanSwatches" hidden>
  <li><i style="background:#91ad78"></i> 露臺地面</li><li><i style="background:#589eaa"></i> 噴泉基座</li><li><i style="background:#c4ae78"></i> 弧梯踏面</li><li><i style="background:#e1cc8c"></i> 護欄</li><li><i style="background:#738477"></i> 後側量體剖面</li>
  </ul><ol id="nativePlanLabels"></ol><p class="nativePlanNote" id="nativePlanNote">空白不是可通行區。此圖不表示整層已建。</p></section>
  </div>`;
@@ -167,8 +205,8 @@ export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,phys
   drawing.append(o);
  }
  function plotMarker(l){
-  svg('circle',{cx:l.x,cy:l.z,r:1.09,fill:'#111b16',stroke:'#f3e8c5','stroke-width':.17});
-  svg('text',{x:l.x,y:l.z+.41,'text-anchor':'middle','font-size':1.24,fill:'#fff4d4','font-weight':700},l.id);
+  svg('circle',{cx:l.x,cy:l.z,r:1.09,fill:l.door?'none':'#111b16',stroke:'#f3e8c5','stroke-width':.17});
+  svg('text',{x:l.x,y:l.z+(l.door?-1.21:.41),'text-anchor':'middle','font-size':1.24,fill:'#fff4d4','font-weight':700},l.id);
   const row=document.createElement('li');row.textContent=l.label;labels.append(row);
  }
  function scale(rect){
@@ -204,20 +242,30 @@ export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,phys
   let p=cache.get(select.value);
   const level=levels.find(x=>x[0]===select.value)?.[1]??0;
   if(!p){p=projectNativeFloorPlan(T,readScene(),level);cache.set(select.value,p);}
+  get('nativePlanOutdoorLegend').hidden=!p.floors.some(f=>f.outdoor);
+  get('nativePlanFitoutLegend').hidden=!p.doors.length;
   const rect=detail?p.detail:p.overview;
   drawing.setAttribute('viewBox',rect.join(' '));drawing.replaceChildren();
   drawing.dataset.floor=select.value;drawing.dataset.hasBuiltFloor=String(p.nativeFloor);
   focus.hidden=!p.nativeFloor;focus.textContent=detail?'回到全棟':'已建區近看';
   focus.setAttribute('aria-pressed',String(detail));
   labels.replaceChildren();
-  if(p.nativeFloor)status.textContent=select.value+'：著色範圍是實際已建地面，淺色剖線為本層模型外殼或隔間。';
+  if(p.nativeFloor)status.textContent=level===6
+   ?'2F：只有已建的西側扇區、樓梯橋和兩間店。店門虛線是實際淨開口；著色樓板不等於整圈開放步行。'
+   :'1F：飯店正門與側門通往同一接待大廳；圓樓是另一座百貨大廳。室外接近面另色顯示。';
   else if(p.nativeSection)status.textContent=select.value+'：目前只標出 3D 外殼剖面，沒有把規劃草圖當成樓板或房間。';
   else status.textContent=select.value+'：目前 3D 實景沒有可供繪製的本層幾何；舊比例草圖可另開查看。';
   if(!p.nativeSection&&!p.nativeFloor){svg('text',{x:0,y:0,'text-anchor':'middle','font-size':3.0,fill:'#cbd0c8'},'本層尚無實景平面');return;}
   if(p.shell)svg('path',{d:p.shell,fill:'none',stroke:'#a9b4a8','stroke-width':.26,'stroke-linecap':'round','data-plan-layer':'native-shell'});
-  for(const f of p.floors)svg('path',{d:f.path,fill:f.group==='hotel'?'#bd9866':'#639887','data-plan-layer':f.group,'data-mesh':f.name});
+  for(const f of p.floors)svg('path',{d:f.path,fill:f.outdoor?'#b0ac8b':f.group==='hotel'?'#bd9866':'#639887','data-plan-layer':f.outdoor?'outdoor-approach':f.group,'data-mesh':f.name});
   if(p.components)svg('path',{d:p.components,fill:'none',stroke:'#e5e5ca','stroke-width':.13,'data-plan-layer':'modeled-components'});
-  for(const l of p.labels)plotMarker(l);
+  for(const f of p.fixtures)svg('path',{d:f.path,fill:'none',stroke:'#f4d79e','stroke-width':.16,'data-plan-layer':'fixture-footprint','data-mesh':f.name});
+  for(const g of p.guards)svg('path',{d:g.path,fill:'none',stroke:'#ddcc99','stroke-width':.12,'data-plan-layer':'fall-protection','data-mesh':g.name});
+  for(const d of p.doors)svg('path',{d:d.path,fill:'none',stroke:'#ffedaf','stroke-width':.23,'stroke-dasharray':'.28 .15','data-plan-layer':'clear-doorway','data-clear-width-m':d.width});
+  for(const l of p.labels){
+   const d=p.doors.find(d=>d.label===l.label);
+   if(d)plotMarker({...l,door:true,label:l.label+'（門淨寬 '+d.width.toFixed(2)+' m）'});else plotMarker(l);
+  }
   scale(rect);
  }
  select.onchange=()=>{detail=false;render();};
