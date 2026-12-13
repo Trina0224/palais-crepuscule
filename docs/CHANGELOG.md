@@ -1,4 +1,5 @@
 # Changelog
+- v0.15.29: reduce the existing atmospheric haze only at the distant exterior panorama so the two wings, upper recess and circular podium are easier to see on a narrow phone. Keep the camera, original terrace, building geometry, floor plans and walking routes. [Verification](V0.15.29-DAYLIGHT.md).
 - v0.15.28 (released December 13, 2026 PT): fit the real exterior and original formal entry camera under the live responsive toolbar, preserving optics, all geometry and every other named view. See [validation](V0.15.28-FRAMING.md).
 
 - v0.15.27: quieter middle bands and clearer paired bays on the existing rear and east façades, materials only. Real plans, terrain, room geometry, entries and walking are unchanged. [Verification](V0.15.27-VALIDATION.md).
