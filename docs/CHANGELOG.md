@@ -1,5 +1,6 @@
 # Changelog
 
+- v0.15.27: quieter middle bands and clearer paired bays on the existing rear and east façades, materials only. Real plans, terrain, room geometry, entries and walking are unchanged. [Verification](V0.15.27-VALIDATION.md).
 - v0.15.26: grand arrival, round-to-wing shoulders and upper trim have clearer material depth; the model-derived plan separates outdoor approaches and renders actual 2F clear doors, guards and furniture. [Verification](V0.15.26-VALIDATION.md).
 - v0.15.25 (released December 12, 2026 PT): add a lower western mountain basin, daylight sky and a supported upper-platform still view; show the actual outdoor terrace in model-aligned plan without relabeling 4F. Preserve all native building geometry and walking routes. See [validation](V0.15.25-VALIDATION.md).
 - v0.15.24 (released 2026-12-12 PT): improve the whole-building reveal and distinguish the facade base, paired bays and upper crown. Introduce a floor-plan view projected from the installed 3D model, with confirmed 1F/2F areas, shell-only upper floors where applicable, and a separate 3× structural study. Do not expand the interiors or alter the approved building geometry or walks. See [exterior study](EXTERIOR-FACADE-STUDY.md), [floor plan](NATIVE-FLOOR-PLAN.md) and [validation](V0.15.24-VALIDATION.md).
