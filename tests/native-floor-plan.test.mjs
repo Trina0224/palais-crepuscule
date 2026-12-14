@@ -41,7 +41,7 @@ test('real 1F plan projects existing shell, separate actual lobbies and three ma
 test('2F plan only colors the true attached receiving sector/bridge, with two physical storefronts and no fake hotel floors',()=>{
  const f=fixture(),p=projectNativeFloorPlan(T,f,6);
  assert.equal(p.nativeFloor,true);
- assert.deepEqual(p.floors.map(x=>x.name),['2F native annular receiving slab','2F upper bridge precise no-overlap seam']);
+ assert.deepEqual(p.floors.map(x=>x.name),['2F native annular receiving slab','2F upper bridge precise no-overlap seam','Retail upper stair tread 18']);
  assert(p.floors.every(x=>x.group==='retail'));
  assert(p.labels.some(x=>x.label==='西側珠寶藝廊')&&p.labels.some(x=>x.label==='西側香氛試香室'));
  const old=p.floors[0].path;
@@ -125,7 +125,7 @@ test('exact 2F rendering areas are restricted to the installed sector and stair 
  },0);
  const polygonAreas=p.floors.map(o=>area(o.path));
  const expected=p.floors.map(q=>{
-  const o=f.receiving.getObjectByName(q.name);
+  const o=(q.landing?f.stairs:f.receiving).getObjectByName(q.name);
   const ray=new T.Vector3();
   const ge=o.geometry, vs=ge.attributes.position;
   const at=i=>ray.fromBufferAttribute(vs,ge.index?ge.index.getX(i):i).applyMatrix4(o.matrixWorld).toArray();
@@ -139,4 +139,23 @@ test('exact 2F rendering areas are restricted to the installed sector and stair 
  for(let i=0;i<expected.length;i++)assert(Math.abs(polygonAreas[i]-expected[i])<.12,p.floors[i].name);
  assert(expected[0]>100&&expected[0]<120&&expected[1]>2&&expected[1]<10);
  console.log({exactAreas:expected,svgAreas:polygonAreas});
+});
+
+test('only the flush upper tread is projected and labeled as 2F landing',()=>{
+ const f=fixture(), get=level=>projectNativeFloorPlan(T,f,level);
+ const exact=get(6), matches=p=>p.floors.filter(x=>x.landing);
+ assert.deepEqual(matches(exact).map(x=>x.name),['Retail upper stair tread 18']);
+ assert.match(matches(exact)[0].path,/^M.*ZM.*Z$/);
+ const last=f.stairs.getObjectByName('Retail upper stair tread 18'), prev=f.stairs.getObjectByName('Retail upper stair tread 17');
+ last.visible=false; assert.equal(matches(get(6)).length,0); last.visible=true;
+ last.position.y-=.004; assert.equal(matches(get(6)).length,0); last.position.y+=.004;
+ prev.position.y+=1/6; assert.deepEqual(matches(get(6)),matches(exact));
+ assert.equal(matches(get(0)).length,0); assert.equal(matches(get(12)).length,0);
+});
+
+test('embedded 2F projector and renderer match canonical module including conditional stair legend',()=>{
+ const code=readFileSync(new URL('../src/native-floor-plan.mjs',import.meta.url),'utf8');
+ for(const part of code.split('export function ').slice(1))assert(html.includes('function '+part.trimEnd()));
+ assert.match(html,/p\.floors\.some\(f=>f\.landing\)\?'淺綠窄條/);
+ assert.match(html,/f\.landing\?'stair-landing'/);
 });

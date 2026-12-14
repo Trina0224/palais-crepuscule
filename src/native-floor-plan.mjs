@@ -55,8 +55,11 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
   }
  }
  function floor(o,group){
-  if(!supported||!topPattern[group]?.test(o.name))return;
-  if(level===0&&group===3||level===6&&group!==3)return;
+  // The upper flight ends flush with 2F, but belongs to the stair group.
+  // Do not fill the lower treads or infer a floor from names alone.
+  const landing=level===6&&group===2&&o.name==='Retail upper stair tread 18';
+  if(!supported||(!landing&&!topPattern[group]?.test(o.name)))return;
+  if(level===0&&group===3||level===6&&group!==3&&!landing)return;
   const isRamp=/slope/i.test(o.name), isTread=/tread 1$/i.test(o.name);
   const lo=level-(isRamp?.115:.00015),hi=level+(isTread?.167:.00015);
   let path='';
@@ -68,7 +71,7 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
   });
   if(path){
    const outdoor=/^(exterior approach slab|grand (arrival plaza|exterior north path|exterior west path|rear return path)|Retail front court slope from native grade)$/i.test(o.name);
-   rows.push({name:o.name,group:group===0?'hotel':'retail',path,...(outdoor?{outdoor}: {})});
+   rows.push({name:o.name,group:group===0?'hotel':'retail',path,...(outdoor?{outdoor}: {}),...(landing?{landing}: {})});
   }
  }
  function cut(o,y,output){
@@ -169,7 +172,7 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
  const overview=level>=0?bounds([...shellBounds,...chosen],3):bounds([],0);
  return {
   overview,detail:built.length?bounds(built,3):overview,
-  floors:rows,shell:shell.map(seg).join(''),components:components.map(seg).join(''),fixtures,guards,doors,labels,
+  floors:level===6?[...rows.filter(f=>!f.landing),...rows.filter(f=>f.landing)]:rows,shell:shell.map(seg).join(''),components:components.map(seg).join(''),fixtures,guards,doors,labels,
   nativeFloor:rows.length>0,nativeSection:shell.length>0||components.length>0,
  };
 }
@@ -251,13 +254,13 @@ export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,phys
   focus.setAttribute('aria-pressed',String(detail));
   labels.replaceChildren();
   if(p.nativeFloor)status.textContent=level===6
-   ?'2F：只有已建的西側扇區、樓梯橋和兩間店。店門虛線是實際淨開口；著色樓板不等於整圈開放步行。'
+   ?'2F：只有已建的西側扇區、樓梯橋和兩間店。'+(p.floors.some(f=>f.landing)?'淺綠窄條是樓梯上端與 2F 齊平的踏面，不是整段樓梯。':'')+'店門虛線是實際淨開口；著色樓板不等於整圈開放步行。'
    :'1F：飯店正門與側門通往同一接待大廳；圓樓是另一座百貨大廳。室外接近面另色顯示。';
   else if(p.nativeSection)status.textContent=select.value+'：目前只標出 3D 外殼剖面，沒有把規劃草圖當成樓板或房間。';
   else status.textContent=select.value+'：目前 3D 實景沒有可供繪製的本層幾何；舊比例草圖可另開查看。';
   if(!p.nativeSection&&!p.nativeFloor){svg('text',{x:0,y:0,'text-anchor':'middle','font-size':3.0,fill:'#cbd0c8'},'本層尚無實景平面');return;}
   if(p.shell)svg('path',{d:p.shell,fill:'none',stroke:'#a9b4a8','stroke-width':.26,'stroke-linecap':'round','data-plan-layer':'native-shell'});
-  for(const f of p.floors)svg('path',{d:f.path,fill:f.outdoor?'#b0ac8b':f.group==='hotel'?'#bd9866':'#639887','data-plan-layer':f.outdoor?'outdoor-approach':f.group,'data-mesh':f.name});
+  for(const f of p.floors)svg('path',{d:f.path,fill:f.landing?'#a4c9ae':f.outdoor?'#b0ac8b':f.group==='hotel'?'#bd9866':'#639887','data-plan-layer':f.landing?'stair-landing':f.outdoor?'outdoor-approach':f.group,'data-mesh':f.name});
   if(p.components)svg('path',{d:p.components,fill:'none',stroke:'#e5e5ca','stroke-width':.13,'data-plan-layer':'modeled-components'});
   for(const f of p.fixtures)svg('path',{d:f.path,fill:'none',stroke:'#f4d79e','stroke-width':.16,'data-plan-layer':'fixture-footprint','data-mesh':f.name});
   for(const g of p.guards)svg('path',{d:g.path,fill:'none',stroke:'#ddcc99','stroke-width':.12,'data-plan-layer':'fall-protection','data-mesh':g.name});

@@ -1,4 +1,5 @@
 # Changelog
+- v0.15.31: show only the physical 2F flush retail stair tread on the native plan; preserve other floors and the entire 3D scene and visitor controls. Correct the displayed version. [Verification](V0.15.31-2F-LANDING.md).
 - v0.15.30: separate the round podium and terrace from the existing curved inward wall using continuous daylight shading; preserve the real plan, cameras and walking. [Verification](V0.15.30-COURTYARD-DAYLIGHT.md).
 - v0.15.29: reduce the existing atmospheric haze only at the distant exterior panorama so the two wings, upper recess and circular podium are easier to see on a narrow phone. Keep the camera, original terrace, building geometry, floor plans and walking routes. [Verification](V0.15.29-DAYLIGHT.md).
 - v0.15.28 (released December 13, 2026 PT): fit the real exterior and original formal entry camera under the live responsive toolbar, preserving optics, all geometry and every other named view. See [validation](V0.15.28-FRAMING.md).
