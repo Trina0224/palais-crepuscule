@@ -1,4 +1,5 @@
 # Changelog
+- v0.15.33: restore the whole-building overview fit when exiting a walk after changing screen orientation; keep hand-set views, native plans and building untouched. [Verification](V0.15.33-OVERVIEW-ROTATION.md).
 - v0.15.32: return focus to the original doorway button after touch exit; preserve the click fallback, scene, routes and plans. [Verification](V0.15.32-TOUCH-EXIT.md).
 - v0.15.31: show only the physical 2F flush retail stair tread on the native plan; preserve other floors and the entire 3D scene and visitor controls. Correct the displayed version. [Verification](V0.15.31-2F-LANDING.md).
 - v0.15.30: separate the round podium and terrace from the existing curved inward wall using continuous daylight shading; preserve the real plan, cameras and walking. [Verification](V0.15.30-COURTYARD-DAYLIGHT.md).
