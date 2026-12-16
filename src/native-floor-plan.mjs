@@ -254,7 +254,7 @@ export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,phys
   focus.setAttribute('aria-pressed',String(detail));
   labels.replaceChildren();
   if(p.nativeFloor)status.textContent=level===6
-   ?'2F：只有已建的西側扇區、樓梯橋和兩間店。'+(p.floors.some(f=>f.landing)?'淺綠窄條是樓梯上端與 2F 齊平的踏面，不是整段樓梯。':'')+'店門虛線是實際淨開口；著色樓板不等於整圈開放步行。'
+   ?'2F：只有已建的西側扇區、樓梯橋和兩間店。'+(p.floors.some(f=>f.landing)?'淺綠窄條是樓梯上端與 2F 齊平的踏面，不是整段樓梯。':'')+'店門虛線是實際淨開口。著色顯示已建樓板，不代表可通行。可走樓梯橋、西側環廊指定路段及兩間店內的指定動線。'
    :'1F：飯店正門與側門通往同一接待大廳；圓樓是另一座百貨大廳。室外接近面另色顯示。';
   else if(p.nativeSection)status.textContent=select.value+'：目前只標出 3D 外殼剖面，沒有把規劃草圖當成樓板或房間。';
   else status.textContent=select.value+'：目前 3D 實景沒有可供繪製的本層幾何；舊比例草圖可另開查看。';

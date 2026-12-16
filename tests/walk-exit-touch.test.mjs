@@ -7,12 +7,12 @@ const block=html.slice(html.indexOf("const exitWalkButton=document"),html.indexO
 function harness(){
   const events=new Map();
   const button={addEventListener:(name,fn,options)=>events.set(name,{fn,options})};
-  const run=new Function('document',`
+  const run=new Function('document','walkPanel',`
     let walking5F=true,exits=0;
     function leaveWalk5F(){if(walking5F){walking5F=false;exits++;}}
     ${block}
     return {get exits(){return exits;},enter(){walking5F=true;}};
-  `)( {getElementById:()=>button} );
+  `)( {getElementById:()=>button,createElement:()=>({})}, {append(){}} );
   const emit=(type,init={})=>{
     const event={type,cancelable:true,prevented:false,preventDefault(){this.prevented=true;},...init};
     events.get(type).fn(event);return event.prevented;
