@@ -159,3 +159,31 @@ test('embedded 2F projector and renderer match canonical module including condit
  assert.match(html,/p\.floors\.some\(f=>f\.landing\)\?'淺綠窄條/);
  assert.match(html,/f\.landing\?'stair-landing'/);
 });
+
+test('only two visible floor-rooted low reception partitions add their true profiles above the 1F floor fill',()=>{
+ const f=fixture();
+ const candidates=f.hotel.children.filter(o=>{
+  if(!o.isMesh||o.name!=='grand retained shell')return false;
+  const b=new T.Box3().setFromObject(o);
+  return Math.abs(b.min.y)<.001&&b.max.y>1.03&&b.max.y<=1.18;
+ });
+ assert.equal(candidates.length,2);
+ const get=(y)=>projectNativeFloorPlan(T,f,y);
+ const before=get(0),second=get(6);
+ const withoutComponents=p=>{const {components,...other}=p;return other;};
+ const count=p=>[...p.components.matchAll(/M/g)].length;
+ for(const m of candidates) {
+  m.visible=false;
+  const result=get(0);
+  assert.deepEqual(withoutComponents(before),withoutComponents(result));
+  assert.equal(count(before)-count(result),8);
+  assert.deepEqual(get(6),second);
+  m.visible=true;
+  const b=new T.Box3().setFromObject(m);
+  assert.ok(Math.abs(b.max.y-1.15)<.00001);
+  assert.ok(Math.abs(m.geometry.parameters.width-.18)<.00001);
+ }
+ const detached=new T.Mesh(new T.BoxGeometry(.18,1.12,2.58),candidates[0].material);
+ detached.name='grand retained shell';detached.position.set(-29.31,.61,-10.91);f.hotel.add(detached);
+ assert.deepEqual(get(0),before,'floating shape must not be drawn as a ground partition');
+});

@@ -1,4 +1,5 @@
 # Changelog
+- v0.15.35: 1F native plan shows two existing low partitions beside the hotel reception connector; no changes to 3D or access. [Verification](V0.15.35-1F-PARTITIONS.md)
 - v0.15.34: keyboard-only navigation through three existing ground-floor entrances, plus clearer 2F built-floor versus walkable-route wording. No geometry or routes changed. [Verification](V0.15.34-WALK-KEYBOARD.md).
 - v0.15.33: restore the whole-building overview fit when exiting a walk after changing screen orientation; keep hand-set views, native plans and building untouched. [Verification](V0.15.33-OVERVIEW-ROTATION.md).
 - v0.15.32: return focus to the original doorway button after touch exit; preserve the click fallback, scene, routes and plans. [Verification](V0.15.32-TOUCH-EXIT.md).

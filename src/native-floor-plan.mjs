@@ -97,7 +97,13 @@ export function projectNativeFloorPlan(T,{shells=[],hotel=null,retail=null,stair
  groups.forEach((g,i)=>walk(g,o=>{
   if(seen.has(o))return;
   seen.add(o);sourceByName.set(o.name,o);floor(o,i);
-  if(i===0&&/retained shell|native backing|^grand retained/i.test(o.name)){cut(o,level+1.18,shell);return;}
+  if(i===0&&/retained shell|native backing|^grand retained/i.test(o.name)){
+   const b=worldBox(o);
+   // Floor-rooted low remnants belong above the floor fill, not in the higher shell cut.
+   const low=level===0&&o.name==='grand retained shell'&&Math.abs(b.min.y-level)<.001&&b.max.y>level+1.03&&b.max.y<=level+1.18;
+   cut(o,level+(low?1.03:1.18),low?components:shell);
+   return;
+  }
   if(!supported)return;
   // At the portal cut elevation the 2F glass, bottles and sign supports can
   // be visible while their lower, much larger collision fixtures disappear.
@@ -255,7 +261,7 @@ export function mountNativeFloorPlan({T,readScene,readTerrace,levels,opener,phys
   labels.replaceChildren();
   if(p.nativeFloor)status.textContent=level===6
    ?'2F：只有已建的西側扇區、樓梯橋和兩間店。'+(p.floors.some(f=>f.landing)?'淺綠窄條是樓梯上端與 2F 齊平的踏面，不是整段樓梯。':'')+'店門虛線是實際淨開口。著色顯示已建樓板，不代表可通行。可走樓梯橋、西側環廊指定路段及兩間店內的指定動線。'
-   :'1F：飯店正門與側門通往同一接待大廳；圓樓是另一座百貨大廳。室外接近面另色顯示。';
+   :'1F：飯店正門與側門通往同一接待大廳；圓樓是另一座百貨大廳。室外接近面另色顯示。細淺線也標示接待通道兩段既有矮牆。';
   else if(p.nativeSection)status.textContent=select.value+'：目前只標出 3D 外殼剖面，沒有把規劃草圖當成樓板或房間。';
   else status.textContent=select.value+'：目前 3D 實景沒有可供繪製的本層幾何；舊比例草圖可另開查看。';
   if(!p.nativeSection&&!p.nativeFloor){svg('text',{x:0,y:0,'text-anchor':'middle','font-size':3.0,fill:'#cbd0c8'},'本層尚無實景平面');return;}
