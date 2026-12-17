@@ -27,3 +27,37 @@ test('walk yaw stays local, cancels opposite keys, and preserves 2F scope text',
   assert.match(h,/if\(walking5F\)\{tickWalk5F\(dt\);\}else/);
   assert.match(h,/著色顯示已建樓板，不代表可通行。可走樓梯橋、西側環廊指定路段及兩間店內的指定動線。/);
 });
+
+test('all six legacy 5F launchers pass activation origin, suppress repeated Enter, and restore focus',()=>{
+  for(const b of ['walk5FButton','walkC02Button','walkLobbyC02Button','walkLobbyC01Button','walkBathC01Button','walkSharedButton']){
+    assert.match(h,new RegExp(b+'\\.onclick=e=>'));
+    assert.match(h,new RegExp('last\\.launch==='+b+'\\b'));
+    const line=h.match(/^for\(const button of \[exitWalkButton,.*e\.repeat.*$/m)?.[0];
+    assert.ok(line?.includes(b+','));
+  }
+  for(const b of ['walk5FButton','walkSharedButton'])assert.match(h,new RegExp('enterWalk5F\\([^\\n]*'+b+'[^\\n]*false,e\\?\\.detail===0\\)'));
+  for(const [name,b1,b2] of [['openC02Walk','walkC02Button','walkLobbyC02Button'],['openC01Walk','walkLobbyC01Button','walkBathC01Button']]){
+    assert.ok(h.includes(b1+'.onclick=e=>'+name+'(false,e?.detail===0)'));
+    assert.ok(h.includes(b2+'.onclick=e=>'+name+'(true,e?.detail===0)'));
+    const part=h.slice(h.indexOf('function '+name+'('),h.indexOf(b1+'.onclick'));
+    assert.match(part,/enterWalk5F\([^\n]*markings,false,keyboardEntry\)/);
+  }
+});
+
+test('browser chord keys are neither consumed nor tracked as movement, while plain walk keys are',()=>{
+  const source=h.match(/const keys=new Set\(\);addEventListener\('keydown',(.*?)\);addEventListener\('keyup'/)?.[1];
+  const mapping=h.match(/const walkKey5F=(\{[^\n]*\});/)?.[1];
+  assert.ok(source&&mapping);
+  const keys=new Set(),run=Function('keys','walkKey5F','walking5F','return '+source)(keys,JSON.parse(mapping.replace(/([a-z]+):/g,'"$1":').replace(/'/g,'"')),true);
+  for(const key of ['w','A','s','d','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','q','e']){
+    const k=key.toLowerCase();
+    for(const mod of ['ctrlKey','metaKey','altKey']){
+      keys.add(k);
+      run({key,[mod]:true,preventDefault:()=>assert.fail('shortcut consumed')});
+      assert.ok(!keys.has(k));
+    }
+    let eaten=false;
+    run({key,shiftKey:true,preventDefault:()=>eaten=true});
+    assert.ok(eaten&&keys.has(k));
+  }
+});

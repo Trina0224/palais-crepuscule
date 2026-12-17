@@ -9,10 +9,12 @@ function harness(){
   const button={addEventListener:(name,fn,options)=>events.set(name,{fn,options})};
   const run=new Function('document','walkPanel',`
     let walking5F=true,exits=0;
+    const noop={addEventListener(){}};
+    const walk5FButton=noop,walkC02Button=noop,walkLobbyC02Button=noop,walkLobbyC01Button=noop,walkBathC01Button=noop,walkSharedButton=noop;
     function leaveWalk5F(){if(walking5F){walking5F=false;exits++;}}
     ${block}
     return {get exits(){return exits;},enter(){walking5F=true;}};
-  `)( {getElementById:()=>button,createElement:()=>({})}, {append(){}} );
+  `)( {getElementById:id=>id==='exitWalk5F'?button:{addEventListener(){}},createElement:()=>({})}, {append(){}} );
   const emit=(type,init={})=>{
     const event={type,cancelable:true,prevented:false,preventDefault(){this.prevented=true;},...init};
     events.get(type).fn(event);return event.prevented;
